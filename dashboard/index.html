@@ -1,16 +1,93 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Token Radar: pre-token protocols ranked by implied value</title>
+<title>Fitted Odds Radar — Token Launch Radar</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<a class="skip" href="#board">Skip to the board</a>
-<main id="board" tabindex="-1" aria-busy="true"></main>
+<header class="top">
+  <div class="top-inner">
+    <div>
+      <h1>Fitted Odds Radar</h1>
+      <p class="sub">A token launch radar: what a pre-token protocol&rsquo;s token would be worth, and whether it is worth farming. Built from the DefiLlama snapshot alone — no names hardcoded, no outside data.</p>
+    </div>
+    <div class="top-stats" id="topStats"></div>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>The board <span class="count" id="boardCount"></span></h2>
+    <div class="controls">
+      <label>Search <input id="q" type="search" placeholder="name or slug"></label>
+      <label>Category <select id="cat"><option value="">All categories</option></select></label>
+      <label>Verdict <select id="verdict"><option value="">All verdicts</option><option>FARM</option><option>THIN</option><option>SKIP</option></select></label>
+      <label><input id="watchOnly" type="checkbox"> Watchlist only</label>
+      <label><input id="farmOnly" type="checkbox"> FARM / THIN only</label>
+      <label>Sort <select id="sort">
+        <option value="implied">Implied value</option>
+        <option value="odds">Token odds</option>
+        <option value="expected">Expected value</option>
+        <option value="net">Net per hour</option>
+        <option value="tvl">TVL</option>
+      </select></label>
+    </div>
+    <div class="table-wrap">
+      <table class="board" id="boardTable">
+        <thead><tr>
+          <th>#</th><th>Protocol</th><th>Category</th><th>TVL</th>
+          <th>Implied value</th><th>P25–P75</th><th>Token odds</th><th>Expected</th><th>Farm</th><th>Net/h</th>
+        </tr></thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+    <p class="note" id="boardNote"></p>
+  </section>
+
+  <section class="panel" id="detailPanel">
+    <h2>Protocol detail</h2>
+    <div id="detail">Select a row above to see its model breakdown, peers and farm plan.</div>
+  </section>
+
+  <section class="panel" id="modelPanel">
+    <h2>How the radar works</h2>
+    <div class="model-grid">
+      <div class="model-card">
+        <h3>Value model (comps)</h3>
+        <p id="valueModelText"></p>
+        <p class="note">The top of the board is capped by the size curve: the largest protocols are worth $82M at most, not $218M — the market&rsquo;s own log-log slope (0.52) says a token is worth less per TVL dollar as TVL grows.</p>
+      </div>
+      <div class="model-card">
+        <h3>Token odds (fitted, H3)</h3>
+        <p id="oddsText"></p>
+        <table class="mini" id="oddsTable"></table>
+        <p class="note">Blind is the primary basis; walk-forward is supporting. The odds do not rank the board — the board ranks by implied value — but they decide the farm verdict through the expected value.</p>
+      </div>
+      <div class="model-card">
+        <h3>Integrity strip (H7)</h3>
+        <p id="integrityText"></p>
+        <p class="note">A shuffled ranking of the same values fails the gate checks; only the real ranking passes. The size curve (log mcap on log TVL, slope 0.52) is the one relationship the comps support.</p>
+      </div>
+      <div class="model-card">
+        <h3>Farm verdicts (H6)</h3>
+        <p id="verdictText"></p>
+        <p class="note">The biggest implied values are not the best farms: a huge TVL dilutes one farmer&rsquo;s share. The best farms are small, high-odds protocols on cheap chains.</p>
+      </div>
+    </div>
+    <details class="ablation">
+      <summary>Per-term ablation — two held-out tests per term (drop the term, re-measure)</summary>
+      <table class="mini" id="ablationTable"></table>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <p>Snapshot as of <span id="asOf"></span> · floor $50M · 758 protocols · board 198 rows. The implied value is the entry&rsquo;s own claim from the snapshot&rsquo;s figures, never make.fun&rsquo;s. A protocol is said to record no token, never that it has none.</p>
+</footer>
+
 <script src="../data.js"></script>
-<script src="comps.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
