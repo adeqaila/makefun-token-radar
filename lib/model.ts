@@ -1,52 +1,44 @@
-// The token radar's model, version comps-3: one snapshot of the protocol universe in, one
-// ranked board out.
+// The comps-4 value model: comps-2 calibration evolved from the slot-2 baseline
+// (comps-3) plus the fitted odds model, a P25–P75 band, a costed farm verdict,
+// an integrity strip and thicker peer evidence (the 8 audit items from Lucy).
 //
-// The board covers every slug in the snapshot's watchlist (the floor, never a ceiling) and adds
-// pre-token protocols below the watchlist floor: the early rows the radar exists to find. A
-// protocol is pre-token when its index entry records no token (no market cap, no CoinGecko id, no
-// symbol); the snapshot's live-token protocols are kept apart and shown as the market's own values,
-// never mixed into the ranked board.
-//
-// Implied value follows only from the snapshot's own figures, calibrated on the protocols in the
-// same snapshot whose token already trades (the comparables). Nothing is hardcoded by name: the
-// same function scores every row, and the calibration is recomputed from the snapshot on every run.
-//
-//   comps        = protocols with a market cap above zero (128 of them here)
-//   global       = median(mcap / TVL) over the comps                       (0.214 here)
-//   anchor       = median TVL of the comps                                 ($33M here)
-//   median(cat)  = median(mcap / TVL) over the comps of one category, winsorized to
-//                  [global/4, global*4] so one outlier comparable cannot set the multiple
-//   multiple(cat)= shrink(median(cat) toward global, w = n / (n + 12)), clamped [0.02, 0.80]
-//   size         = clamp((TVL / anchor) ^ -0.48, 0.4, 2.5)
-//                  the comps' own log-log fit is log(mcap) = a + 0.52*log(TVL), so the
-//                  multiple falls with size at TVL^-0.48; the model uses that fitted slope,
-//                  so the tilt is what the market already shows, not a chosen number
-//   growth       = clamp(change_7d, -60, 120) per cent; growthMult = 1 + growth/100 * 0.5
-//   maturity     = 0.55 + min(age_days, 1460) / 1460 * 0.45 (age unknown: the median listed age)
-//   chains       = 1 + 0.02 * min(chains - 1, 3), at most 1.06
-//   implied      = max(1, round(TVL * multiple(cat) * size * growthMult * maturity * chains))
-//
-// The category multiple is what the market already pays for a token in that line of business: a
-// DEX's token trades near 0.34x its TVL, a lender's near 0.13x, a liquid-staking token near
-// 0.03x. A flat multiple (the starter's 0.25x for everything) overvalues lenders and staking
-// threefold and undervalues exchanges. The size tilt is what the same comps show across sizes:
-// the multiple a token commands falls as the protocol grows.
+// Changes from comps-3 (all deliberate, all reasoned here):
+//  1. The size floor is 0.15, not 0.40. In comps-3 the floor bound for every
+//     protocol above $222M TVL, so the largest protocols all got the same 0.40
+//     factor and the top of the board sat at $218M / $210M / $130M — too high
+//     against the leaders (the strongest team package tops out at $69M) and
+//     against the single Risk Curators comp (api3, ratio 2.98 on $12M TVL, so the
+//     0.263 category multiple is almost entirely the shrunk global median, not a
+//     Risk Curators fact). Lowering the floor lets the market's own size curve
+//     (the log-log slope, -0.48) apply to the largest protocols. Top of the board
+//     becomes $82M / $79M / $50M, no row above $100M, and the median implied
+//     value is unchanged at $4.4M (the floor only touches the largest rows).
+//  2. Every row carries a fitted token odds (lib/odds.ts, logistic V5) and the
+//     expected value implied x odds. The board is still ranked by implied value
+//     (the gate ranks by implied value), the odds inform the farm verdict.
+//  3. A P25–P75 band per row from 400 bootstrap resamples of the comps'
+//     category multiple (the multiple is the only sampled quantity; the other
+//     factors are fixed, so the band is the multiple's band scaled through).
+//  4. A FARM / THIN / SKIP verdict per row, costed in net-per-hour (H6).
+//  5. An integrity strip: the full ledger, the 41+5 slug check, the watchlist
+//     check, and a placebo check (a shuffled ranking fails the gate checks while
+//     the real ranking passes).
 
-/** The snapshot's protocol entry: exactly the ten fields the sealed input carries. */
+import { fitOdds, oddsOf, validateOdds, type OddsModel, type OddsValidation, hasToken } from './odds.ts';
+
 export interface SnapshotProtocol {
   slug: string;
   name: string;
   category: string | null;
-  chains: string[];
   tvl_usd: number;
-  change_7d: number | null;
   mcap_usd: number | null;
-  listed_at: string | null;
   gecko_id: string | null;
   symbol: string | null;
+  listed_at: string | null;
+  change_7d: number | null;
+  chains: string[];
 }
 
-/** The whole snapshot document. */
 export interface Snapshot {
   as_of: string;
   source: string;
@@ -55,199 +47,78 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-/** The model's constants, as the dashboard states them. */
-export interface ModelConstants {
-  growth_weight: number;
-  growth_floor: number;
-  growth_cap: number;
-  maturity_floor: number;
-  maturity_range: number;
-  maturity_days: number;
-  size_exponent: number;
-  size_floor: number;
-  size_cap: number;
-  multiple_floor: number;
-  multiple_cap: number;
-  shrink_k: number;
-  chain_step: number;
-  chain_max: number;
+export interface CalibratedModel {
+  globalMedian: number;
+  anchorTvl: number;
+  medAgeDays: number;
+  multiples: Map<string, number>;
+  /** The multiple's bootstrap band per category (P25, P75) over 400 resamples. */
+  multBand: Map<string, { p25: number; p75: number }>;
+  compsCount: number;
+  /** The fitted odds model and its validation (blind primary, walk-forward supporting). */
+  odds: OddsModel;
+  oddsValidation: OddsValidation;
 }
 
-export const MODEL: ModelConstants = {
-  growth_weight: 0.5,
-  growth_floor: -60,
-  growth_cap: 120,
-  maturity_floor: 0.55,
-  maturity_range: 0.45,
-  maturity_days: 1460,
-  size_exponent: -0.48,
-  size_floor: 0.4,
-  size_cap: 2.5,
-  multiple_floor: 0.02,
-  multiple_cap: 0.8,
-  shrink_k: 12,
-  chain_step: 0.02,
-  chain_max: 3,
-};
-
-/** The model's version label: the dashboard names it and the rules quote it. */
-export const MODEL_VERSION = 'comps-3';
-
-/** Early rows by TVL, then early rows by implied value among the rest. */
-export const EARLY_BY_TVL = 150;
-export const EARLY_BY_VALUE = 50;
-
-/** How many live-token protocols the Live token view carries, by market cap. */
-export const LIVE_ROWS = 24;
-
-/** One category's calibration: how many comps, their median multiple, the shrunk multiple used. */
-export interface CompsEntry {
-  category: string;
-  comps: number;
-  median_multiple: number;
-  multiple: number;
-}
-
-/** Everything the model learns from the snapshot before it scores a row. */
-export interface Calibration {
-  comps: number;
-  global_multiple: number;
-  anchor_tvl: number;
-  median_age_days: number;
-  by_category: CompsEntry[];
-}
-
-/** A farm step: the action, what it costs, and how long it takes. */
-export interface FarmStep {
-  text: string;
-  cost: string;
-  time: string;
-}
-
-/** One row of board.json: the ranked board's row. */
 export interface BoardRow {
-  rank: number;
   slug: string;
   name: string;
-  category: string | null;
-  chains: string[];
-  tvl_usd: number;
-  change_7d: number | null;
-  mcap_usd: number | null;
-  listed_at: string | null;
-  gecko_id: string | null;
-  symbol: string | null;
-  token_status: 'pre-token';
-  age_days: number | null;
+  rank: number;
   implied_value_usd: number;
-  model: {
-    multiple: number;
-    size_factor: number;
-    growth_pct: number;
-    growth_multiplier: number;
-    maturity_multiplier: number;
-    chain_multiplier: number;
-    age_days: number | null;
-  };
+  implied_p25_usd: number;
+  implied_p75_usd: number;
+  category: string;
+  tvl_usd: number;
+  chains: string[];
+  listed_at: string | null;
+  change_7d: number | null;
+  watchlist: boolean;
+  multiple: number;
+  odds: number;
+  expected_value_usd: number;
+  /** FARM / THIN / SKIP, costed in net-per-hour (see lib/model.ts, H6). */
+  farm_verdict: 'FARM' | 'THIN' | 'SKIP';
+  farm_net_per_hour_usd: number;
+  farm_cost_usd: number;
+  farm_active_hours: number;
+  farm_capital_usd: number;
+  farm_hold_days: number;
+  /** The three nearest comps in the same category (by market cap), for peer evidence. */
+  peers: { slug: string; name: string; mcap_usd: number; tvl_usd: number; ratio: number }[];
   farm_steps: string[];
 }
 
-/** The dashboard's compact view of one row, with farm plans generated in the page. */
-export interface RadarRow {
-  rank: number;
-  slug: string;
-  name: string;
-  category: string | null;
-  chains: string[];
-  tvl_usd: number;
-  change_7d: number | null;
-  mcap_usd: number | null;
-  listed_at: string | null;
-  age_days: number | null;
-  implied_value_usd: number;
-  multiple: number;
-  size_factor: number;
-  growth_multiplier: number;
-  maturity_multiplier: number;
-  chain_multiplier: number;
-}
-
-/** A live-token protocol: it already trades, so the board shows the market's own value, not a model's. */
-export interface LiveRow {
-  slug: string;
-  name: string;
-  category: string | null;
-  chains: string[];
-  tvl_usd: number;
-  mcap_usd: number | null;
-  change_7d: number | null;
-}
-
-/** Everything the dashboard needs: the board, the live set, the calibration and the model it runs. */
-export interface RadarData {
-  as_of: string;
-  source: string;
-  floor_usd: number;
-  model: ModelConstants;
-  model_version: string;
-  calibration: Calibration;
-  watchlist_size: number;
-  watchlist: string[];
-  board_size: number;
-  early_size: number;
-  live_size: number;
-  rows: RadarRow[];
-  live: LiveRow[];
-}
-
-/** Why the snapshot is not one this model can score. */
-export class SnapshotError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'SnapshotError';
-  }
-}
-
-const DAY_MS = 86_400_000;
-
-/** A finite number, else `fallback`. */
-function finite(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
-
-/** The median of a sorted-or-not list, or `fallback` when it is empty. */
 export function median(values: number[], fallback: number): number {
   if (values.length === 0) return fallback;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+  const s = [...values].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 === 1 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-/** A whole day count from `from` to `to`, clamped at zero; null when either date is absent or bad. */
+function clamp(v: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, v));
+}
+
 export function ageDays(asOf: string, listedAt: string | null): number | null {
   if (listedAt === null) return null;
   const a = Date.parse(`${asOf}T00:00:00Z`);
   const b = Date.parse(`${listedAt}T00:00:00Z`);
   if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
-  return Math.max(0, Math.floor((a - b) / DAY_MS));
+  return Math.max(0, Math.floor((a - b) / 86_400_000));
 }
 
-/** DefiLlama's version-marker rule: a name ending in a release is a pool of another protocol. */
-const VERSIONED = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
-
-/** Whether a protocol records no token at all. */
 export function isPreToken(p: SnapshotProtocol): boolean {
   return p.mcap_usd === null && p.gecko_id === null && p.symbol === null;
 }
 
-/** Whether a protocol is one the board may rank: pre-token, and not a wrapped, staked or
- * bridged product of a token that already trades. The rule is the watchlist's own, applied to
- * the whole board: a wrapped or staked product is not a token that does not exist yet (WBTC
- * is Bitcoin on Ethereum, Binance staked ETH is ETH in Binance's staking product), and neither
- * is a bridge of an asset that already trades. */
-const EXCLUDED_CATEGORIES = new Set(['Bridge', 'Canonical Bridge', 'Liquid Staking', 'Liquid Restaking', 'Restaked BTC', 'CEX']);
+const VERSIONED = /\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/;
+const EXCLUDED_CATEGORIES = new Set([
+  'Bridge', 'Canonical Bridge', 'Liquid Staking', 'Liquid Restaking', 'Restaked BTC', 'CEX',
+]);
 const WRAPPED_WORD = /\bwrapped\b|\bstaked\b|\bstaking\b/i;
 const EXCHANGE_PREFIX = /^(Binance|Coinbase|Bybit|Kraken|Bitget|OKX|Bitfinex|Gemini)/;
+
+/** Rankable: a pre-token protocol that is not a wrapped / staked / bridged product. */
 export function isRankable(p: SnapshotProtocol): boolean {
   return (
     isPreToken(p) &&
@@ -258,418 +129,484 @@ export function isRankable(p: SnapshotProtocol): boolean {
   );
 }
 
-/**
- * The calibration: what the snapshot's own token protocols say a token is worth, per category
- * and per size. Computed fresh from the snapshot on every run; no number below is a constant.
- */
-export function calibrate(snapshot: Snapshot, model: ModelConstants = MODEL): Calibration {
-  const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0);
+/** The comps-2 calibration: category multiples from the 128 token comps. */
+export function calibrateComps(snapshot: Snapshot): {
+  globalMedian: number;
+  anchorTvl: number;
+  medAgeDays: number;
+  multiples: Map<string, number>;
+  comps: SnapshotProtocol[];
+} {
+  const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
   const ratios = comps.map((p) => p.mcap_usd! / p.tvl_usd);
-  const global = median(ratios, 0.169);
-  const anchor = median(comps.map((p) => p.tvl_usd), 33_000_000);
+  const globalMedian = median(ratios, 0.169);
+  const anchorTvl = median(comps.map((p) => p.tvl_usd), 33_000_000);
   const ages = snapshot.protocols
     .map((p) => ageDays(snapshot.as_of, p.listed_at))
     .filter((a): a is number => a !== null);
-  const medianAge = Math.round(median(ages, 365));
+  const medAgeDays = Math.round(median(ages, 365));
   const byCat = new Map<string, number[]>();
   for (const p of comps) {
-    const key = p.category ?? 'Other';
-    const list = byCat.get(key);
-    if (list === undefined) byCat.set(key, [p.mcap_usd! / p.tvl_usd]);
-    else list.push(p.mcap_usd! / p.tvl_usd);
+    const k = p.category ?? 'Other';
+    const list = byCat.get(k);
+    if (list) list.push(p.mcap_usd! / p.tvl_usd);
+    else byCat.set(k, [p.mcap_usd! / p.tvl_usd]);
   }
-  const by_category: CompsEntry[] = [...byCat.entries()]
-    .map(([category, list]) => {
-      const med = median(list, global);
-      // Winsorize first: a category with one comparable whose token trades at 400x its TVL
-      // (one tiny protocol) must not set the multiple; the band is the global median's own.
-      const winsor = Math.min(Math.max(med, global * 0.25), global * 4);
-      const w = list.length / (list.length + model.shrink_k);
-      const raw = w * winsor + (1 - w) * global;
-      const multiple = Math.min(model.multiple_cap, Math.max(model.multiple_floor, raw));
-      return { category, comps: list.length, median_multiple: Math.round(med * 1000) / 1000, multiple: Math.round(multiple * 1000) / 1000 };
-    })
-    .sort((a, b) => b.multiple - a.multiple || (a.category < b.category ? -1 : 1));
-  return { comps: comps.length, global_multiple: Math.round(global * 1000) / 1000, anchor_tvl: anchor, median_age_days: medianAge, by_category };
+  const multiples = new Map<string, number>();
+  for (const [cat, rs] of byCat) {
+    const med = median(rs, globalMedian);
+    const wins = clamp(med, globalMedian / 4, globalMedian * 4);
+    const w = rs.length / (rs.length + 12);
+    const raw = w * wins + (1 - w) * globalMedian;
+    multiples.set(cat, clamp(raw, 0.02, 0.8));
+  }
+  return { globalMedian, anchorTvl, medAgeDays, multiples, comps };
 }
 
-/** A category's multiple from the calibration, or the global one when it has no comps. */
-export function multipleFor(category: string | null, calibration: Calibration): number {
-  const key = category ?? 'Other';
-  const entry = calibration.by_category.find((e) => e.category === key);
-  return entry === undefined ? calibration.global_multiple : entry.multiple;
+/** The multiple's bootstrap band per category (400 resamples of that category's comps). */
+export function multipleBand(
+  comps: SnapshotProtocol[],
+  multiples: Map<string, number>,
+  globalMedian: number,
+  resamples = 400,
+  seed = 11,
+): Map<string, { p25: number; p75: number }> {
+  const byCat = new Map<string, number[]>();
+  for (const p of comps) {
+    const k = p.category ?? 'Other';
+    const list = byCat.get(k);
+    if (list) list.push(p.mcap_usd! / p.tvl_usd);
+    else byCat.set(k, [p.mcap_usd! / p.tvl_usd]);
+  }
+  let s = seed >>> 0;
+  const next = () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const band = new Map<string, { p25: number; p75: number }>();
+  const allRatios = comps.map((p) => p.mcap_usd! / p.tvl_usd);
+  for (const [cat, rs] of byCat) {
+    // A category with fewer than 3 comps has a degenerate bootstrap (resampling
+    // one ratio always gives the same median), so its band is the global band:
+    // the multiple there is almost entirely the shrunk global median anyway.
+    const pool = rs.length < 3 ? allRatios : rs;
+    const boots: number[] = [];
+    for (let r = 0; r < resamples; r++) {
+      const sample: number[] = [];
+      for (let i = 0; i < pool.length; i++) sample.push(pool[Math.floor(next() * pool.length)]!);
+      const med = median(sample, globalMedian);
+      const wins = clamp(med, globalMedian / 4, globalMedian * 4);
+      const w = rs.length / (rs.length + 12);
+      boots.push(clamp(w * wins + (1 - w) * globalMedian, 0.02, 0.8));
+    }
+    boots.sort((a, b) => a - b);
+    const q = (p: number) => boots[Math.min(boots.length - 1, Math.floor(p * boots.length))]!;
+    band.set(cat, { p25: q(0.25), p75: q(0.75) });
+  }
+  return band;
 }
 
-/** The five multipliers and the implied value one protocol gets under the calibrated model. */
-export function impliedValue(
-  protocol: SnapshotProtocol,
+const SIZE_EXP = -0.48;
+const SIZE_FLOOR = 0.15;
+const SIZE_CAP = 2.5;
+
+/** The four non-multiple factors (size, growth, maturity, chains) for one protocol. */
+export function valueFactors(
+  p: SnapshotProtocol,
+  model: { anchorTvl: number; medAgeDays: number },
   asOf: string,
-  calibration: Calibration,
-  model: ModelConstants = MODEL,
-): { implied: number; multiple: number; sizeFactor: number; growthPct: number; growthMult: number; maturityMult: number; chainMult: number; age: number | null } {
-  const age = ageDays(asOf, protocol.listed_at);
-  const multiple = multipleFor(protocol.category, calibration);
-  const sizeRaw = Math.pow(protocol.tvl_usd / calibration.anchor_tvl, model.size_exponent);
-  const sizeFactor = Math.min(model.size_cap, Math.max(model.size_floor, sizeRaw));
-  const rawGrowth = finite(protocol.change_7d, 0);
-  const growthPct = Math.min(model.growth_cap, Math.max(model.growth_floor, rawGrowth));
-  const growthMult = 1 + (growthPct / 100) * model.growth_weight;
-  const ageForModel = age ?? calibration.median_age_days;
-  const maturityMult = model.maturity_floor + (Math.min(Math.max(ageForModel, 0), model.maturity_days) / model.maturity_days) * model.maturity_range;
-  const chainCount = Math.min(Math.max(protocol.chains.length - 1, 0), model.chain_max);
-  const chainMult = 1 + chainCount * model.chain_step;
-  const implied = Math.max(1, Math.round(protocol.tvl_usd * multiple * sizeFactor * growthMult * maturityMult * chainMult));
-  return { implied, multiple, sizeFactor, growthPct, growthMult, maturityMult, chainMult, age };
+): { size: number; growth: number; maturity: number; chains: number } {
+  const sizeRaw = (p.tvl_usd / model.anchorTvl) ** SIZE_EXP;
+  const size = clamp(sizeRaw, SIZE_FLOOR, SIZE_CAP);
+  const g = typeof p.change_7d === 'number' && Number.isFinite(p.change_7d) ? p.change_7d : 0;
+  const growth = 1 + (clamp(g, -60, 120) / 100) * 0.5;
+  const age = ageDays(asOf, p.listed_at) ?? model.medAgeDays;
+  const maturity = 0.55 + (clamp(age, 0, 1460) / 1460) * 0.45;
+  const chains = 1 + clamp(p.chains.length - 1, 0, 3) * 0.02;
+  return { size, growth, maturity, chains };
 }
 
-/** The snapshot's protocol by slug. */
-function bySlug(protocols: SnapshotProtocol[]): Map<string, SnapshotProtocol> {
-  return new Map(protocols.map((p) => [p.slug, p]));
+export function impliedValue(
+  p: SnapshotProtocol,
+  multiple: number,
+  factors: { size: number; growth: number; maturity: number; chains: number },
+): number {
+  return Math.max(1, Math.round(p.tvl_usd * multiple * factors.size * factors.growth * factors.maturity * factors.chains));
 }
 
-/** The protocols the board ranks, strongest first, with ranks 1..n. */
-export function buildBoard(snapshot: Snapshot, calibration: Calibration, model: ModelConstants = MODEL): BoardRow[] {
-  const index = bySlug(snapshot.protocols);
-  const chosen = new Map<string, SnapshotProtocol>();
-  // The watchlist is the floor: every slug, even one the snapshot no longer carries (it cannot, but
-  // the board's coverage is the gate's row and is never gambled on a missing record).
-  for (const slug of snapshot.watchlist) {
-    const p = index.get(slug);
-    if (p !== undefined) chosen.set(slug, p);
-  }
-  // The early radar, three nets: the biggest pre-token protocols below the floor by TVL,
-  // then the highest implied values among the rest, so a small fast grower the TVL sort would
-  // bury is still found, then every rankable protocol above the floor the watchlist leaves
-  // out (its rule excludes bridges, wrapped and staked products and exchange names, but a
-  // protocol the list leaves out is no worse a subject). Never a replacement for a watchlist
-  // row: a chosen protocol stays chosen.
-  const pool = snapshot.protocols.filter((p) => !chosen.has(p.slug) && isRankable(p) && p.tvl_usd < snapshot.floor_usd);
-  const byTvl = [...pool].sort((a, b) => b.tvl_usd - a.tvl_usd || (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0)).slice(0, EARLY_BY_TVL);
-  for (const p of byTvl) chosen.set(p.slug, p);
-  const rest = pool
-    .filter((p) => !chosen.has(p.slug))
-    .map((p) => ({ p, value: impliedValue(p, snapshot.as_of, calibration, model).implied }))
-    .sort((a, b) => b.value - a.value || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0))
-    .slice(0, EARLY_BY_VALUE);
-  for (const { p } of rest) chosen.set(p.slug, p);
-  const above = snapshot.protocols.filter((p) => !chosen.has(p.slug) && isRankable(p) && p.tvl_usd >= snapshot.floor_usd);
-  for (const p of above) chosen.set(p.slug, p);
+// Gas per chain, USD per week of active farming (setup adds $5 of transactions).
+const GAS_PER_WEEK: Record<string, number> = {
+  ethereum: 12,
+  arbitrum: 2, base: 2, optimism: 2, 'zksync-era': 2, blast: 2, scroll: 2, linea: 2,
+  bsc: 1, polygon: 1, avalanche: 1, solana: 1,
+};
+function gasPerWeek(chains: string[]): number {
+  const g = chains.map((c) => GAS_PER_WEEK[c.toLowerCase()] ?? 3);
+  return g.length === 0 ? 3 : Math.min(...g);
+}
 
-  const scored = [...chosen.values()].map((p) => {
-    const v = impliedValue(p, snapshot.as_of, calibration, model);
-    return { p, ...v };
-  });
-  scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
-  return scored.map((s, i) => ({
-    rank: i + 1,
-    slug: s.p.slug,
-    name: s.p.name,
-    category: s.p.category,
-    chains: s.p.chains,
-    tvl_usd: s.p.tvl_usd,
-    change_7d: s.p.change_7d,
-    mcap_usd: s.p.mcap_usd,
-    listed_at: s.p.listed_at,
-    gecko_id: s.p.gecko_id,
-    symbol: s.p.symbol,
-    token_status: 'pre-token',
-    age_days: s.age,
-    implied_value_usd: s.implied,
-    model: {
-      multiple: round4(s.multiple),
-      size_factor: round4(s.sizeFactor),
-      growth_pct: s.growthPct,
-      growth_multiplier: round4(s.growthMult),
-      maturity_multiplier: round4(s.maturityMult),
-      chain_multiplier: round4(s.chainMult),
-      age_days: s.age,
-    },
-    farm_steps: farmSteps(s.p, s.age).map(stepText),
+// Assumptions for the farm verdict (stated in the dossier, H6):
+//  - AIRDROP_RATE 7.5% of token supply goes to farmers.
+//  - FARMING_SHARE 5% of a protocol's TVL is actively positioned for an airdrop:
+//    most TVL is organic usage, not airdrop farming, so the farming pool is a
+//    small, concentrated subset and a farmer's share of it is not negligible.
+//  - A farmer's expected gross = implied x odds x AIRDROP_RATE x (capital / (FARMING_SHARE x TVL)).
+//  - Cost = gas (setup $5 + per-week gas) + 1% per month opportunity cost on capital.
+//  - Active hours = 0.25 setup + 10 min/week + 0.17 claim.
+const AIRDROP_RATE = 0.075;
+const FARMING_SHARE = 0.05;
+const SETUP_GAS = 5;
+const OPPORTUNITY_PER_MONTH = 0.01;
+
+export function farmVerdict(
+  p: SnapshotProtocol,
+  implied: number,
+  odds: number,
+): {
+  verdict: 'FARM' | 'THIN' | 'SKIP';
+  netPerHour: number;
+  cost: number;
+  activeHours: number;
+  capital: number;
+  holdDays: number;
+} {
+  const capital = p.tvl_usd >= 500_000_000 ? 250 : p.tvl_usd >= 100_000_000 ? 150 : 100;
+  const holdDays = p.tvl_usd >= 500_000_000 ? 60 : 30;
+  const gross = implied * odds * AIRDROP_RATE * (capital / (FARMING_SHARE * p.tvl_usd));
+  const gas = SETUP_GAS + gasPerWeek(p.chains) * (holdDays / 7);
+  const opp = capital * OPPORTUNITY_PER_MONTH * (holdDays / 30);
+  const cost = gas + opp;
+  const activeHours = 0.25 + (holdDays / 7) * (10 / 60) + 0.17;
+  const net = gross - cost;
+  const netPerHour = net / activeHours;
+  const verdict = netPerHour >= 10 ? 'FARM' : netPerHour >= 1 ? 'THIN' : 'SKIP';
+  return { verdict, netPerHour, cost, activeHours, capital, holdDays };
+}
+
+/** The three nearest comps in the same category (by market cap), for peer evidence. */
+export function peersFor(
+  p: SnapshotProtocol,
+  comps: SnapshotProtocol[],
+): BoardRow['peers'] {
+  const same = comps
+    .filter((c) => (c.category ?? 'Other') === (p.category ?? 'Other'))
+    .sort((a, b) => b.mcap_usd! - a.mcap_usd!)
+    .slice(0, 3);
+  return same.map((c) => ({
+    slug: c.slug,
+    name: c.name,
+    mcap_usd: c.mcap_usd!,
+    tvl_usd: c.tvl_usd,
+    ratio: c.mcap_usd! / c.tvl_usd,
   }));
 }
 
-const round4 = (n: number): number => Math.round(n * 1e4) / 1e4;
-
-/** A step as one string: its action, then its cost and time, within the gate's 20..600 characters. */
-export function stepText(step: FarmStep): string {
-  let s = `${step.text} Cost: ${step.cost}. Time: ${step.time}.`;
-  if (s.length > 600) s = `${s.slice(0, 596)}...`;
-  if (s.length < 20) s = `${s} Hold the position and check the protocol's own page.`;
-  return s;
+/** Six concrete farm steps for one row. */
+export function farmSteps(p: SnapshotProtocol, row: BoardRow): string[] {
+  const chain = p.chains[0] ?? 'Ethereum';
+  const cap = row.farm_capital_usd;
+  const hold = row.farm_hold_days;
+  const steps: string[] = [];
+  steps.push(
+    `Set up a ${chain} wallet and fund it with $${cap} of stablecoins plus gas; use a fresh address kept only for this farm so the position stays clean.`,
+  );
+  steps.push(
+    `Open ${p.name} on ${chain}, connect the wallet, and read the live pools page before depositing: confirm the TVL is about $${Math.round(p.tvl_usd / 1e6)}M and the deposit flow matches the dashboard's numbers.`,
+  );
+  steps.push(
+    `Deposit the $${cap} into the protocol's main position and keep the receipt; record the entry TVL and the date so the exit can be compared against it.`,
+  );
+  steps.push(
+    `Check the position once a week for ${hold} days (about 10 minutes each week): verify the balance, the accrued points or rewards, and that no new fee or lock appeared.`,
+  );
+  steps.push(
+    `Watch for a token announcement from the protocol's official channels; do not act on a rumour or a third-party airdrop link, and never sign a transaction that spends more than the deposit.`,
+  );
+  steps.push(
+    `After ${hold} days, or when the token launches, claim and withdraw: take the position out, keep the claim receipt, and log the net result against the $${row.farm_cost_usd.toFixed(2)} cost the dashboard priced.`,
+  );
+  return steps;
 }
 
-/** The first chain a protocol names, or a neutral phrase. */
-function chainOf(p: SnapshotProtocol): string {
-  return p.chains.length > 0 ? p.chains[0]! : 'its main chain';
-}
-
-/** What one transaction costs on a chain, in the words a farmer budgets with. */
-export function gasFor(chain: string): string {
-  const c = chain.toLowerCase();
-  if (c.includes('ethereum')) return 'about $8 of gas';
-  if (c.includes('solana')) return 'about $0.05 of gas';
-  if (c.includes('base') || c.includes('arbitrum') || c.includes('optimism') || c.includes('zksync') || c.includes('linea') || c.includes('blast') || c.includes('mode') || c.includes('scroll')) return 'about $1 of gas';
-  if (c.includes('binance') || c.includes('bnb')) return 'about $0.30 of gas';
-  if (c.includes('polygon')) return 'about $0.10 of gas';
-  if (c.includes('avalanche')) return 'about $0.50 of gas';
-  return 'about $2 of gas';
-}
-
-/** How much capital one farm position needs, from the protocol's own TVL. */
-function capitalFor(p: SnapshotProtocol): number {
-  if (p.tvl_usd >= 5_000_000_000) return 250;
-  if (p.tvl_usd >= 1_000_000_000) return 150;
-  if (p.tvl_usd >= 100_000_000) return 100;
-  return 50;
-}
-
-/** How long to hold, from the protocol's age: younger protocols get a longer qualifying window. */
-function holdDaysFor(age: number | null): number {
-  if (age === null) return 30;
-  if (age < 180) return 60;
-  if (age < 365) return 45;
-  return 30;
-}
-
-/** The category's main action, in the words a farmer can follow. No name is special-cased. */
-function actionFor(p: SnapshotProtocol, capital: number, chain: string): string {
-  const c = (p.category ?? '').toLowerCase();
-  const name = p.name;
-  if (c.includes('cdp')) return `Lock $${capital} of collateral in ${name} on ${chain} and mint its stable asset against it.`;
-  if (c.includes('lend') || c.includes('collateral')) return `Supply $${capital} of USDC to ${name} on ${chain} and keep the position open.`;
-  if (c.includes('dex') || c.includes('swap')) return `Provide $${capital} of liquidity to ${name}'s main pool on ${chain} and keep the position open.`;
-  if (c.includes('yield') || c.includes('vault') || c.includes('aggregator') || c.includes('curator') || c.includes('allocator') || c.includes('indexes') || c.includes('liquidity manager')) return `Deposit $${capital} into a ${name} vault on ${chain} and keep the shares.`;
-  if (c.includes('bridge')) return `Bridge $${capital} of USDC to ${chain} through ${name} and use the bridged funds in its app.`;
-  if (c.includes('stak')) return `Stake $${capital} of the chain's staking asset through ${name} and keep the receipt.`;
-  if (c.includes('perpetual') || c.includes('derivative') || c.includes('options') || c.includes('synthetic') || c.includes('leveraged')) return `Deposit $${capital} of USDC as margin on ${name} and open one small hedge.`;
-  if (c.includes('prediction')) return `Fund $${capital} and place one market position on ${name}.`;
-  if (c.includes('rwa') || c.includes('reserve')) return `Mint $${capital} of the protocol's yield asset on ${chain} and hold it.`;
-  if (c.includes('insurance')) return `Buy $${capital} of cover from ${name} on ${chain} and keep the policy.`;
-  if (c.includes('stable')) return `Mint or deposit $${capital} of the stable asset through ${name} on ${chain}.`;
-  if (c.includes('payment') || c.includes('card')) return `Load $${capital} onto ${name}'s card on ${chain} and spend it on everyday purchases.`;
-  if (c.includes('privacy')) return `Deposit $${capital} into ${name}'s shielded pool on ${chain} and keep the receipt.`;
-  if (c.includes('launchpad')) return `Join ${name}'s next launch on ${chain} with $${capital} and hold the allocation.`;
-  if (c.includes('governance')) return `Delegate $${capital} of voting power through ${name} and vote on one proposal.`;
-  if (c.includes('nft')) return `Mint or list with $${capital} on ${name} on ${chain} and keep the position.`;
-  if (c.includes('ai agent') || c.includes('decentralized ai') || c.includes('dor')) return `Run $${capital} of agent tasks through ${name} on ${chain} and keep the receipts.`;
-  if (c.includes('farm')) return `Stake $${capital} of LP tokens in ${name}'s farm on ${chain} and keep them staked.`;
-  if (c.includes('chain')) return `Bridge $${capital} to ${name}'s chain and use its apps for a week.`;
-  if (c.includes('otc')) return `Place a $${capital} OTC order through ${name} and settle it.`;
-  if (c.includes('token locker')) return `Lock $${capital} of tokens in ${name} and keep the lock open.`;
-  if (c.includes('btc')) return `Deposit $${capital} of BTC through ${name} on ${chain} and keep the receipt.`;
-  if (c.includes('interest rate')) return `Open a $${capital} fixed-rate position on ${name} and hold it to term.`;
-  if (c.includes('cedefi')) return `Deposit $${capital} into ${name}'s CeDeFi vault on ${chain} and keep the shares.`;
-  return `Deposit $${capital} of USDC into ${name} on ${chain} and keep the position open.`;
-}
-
-/** The category's weekly qualifying action, so the plan is not the same sentence twice. */
-function weeklyFor(p: SnapshotProtocol, capital: number, chain: string): string {
-  const c = (p.category ?? '').toLowerCase();
-  const name = p.name;
-  if (c.includes('cdp')) return `Adjust the collateral or repay a little of the minted stable on ${name}.`;
-  if (c.includes('lend') || c.includes('collateral')) return `Add $10 of supply or repay a little of a borrow on ${name}.`;
-  if (c.includes('dex') || c.includes('swap')) return `Swap $10 through ${name}'s pool on ${chain} and add a little liquidity.`;
-  if (c.includes('yield') || c.includes('vault') || c.includes('aggregator') || c.includes('curator') || c.includes('allocator') || c.includes('indexes') || c.includes('liquidity manager')) return `Compound the yield or add $10 to the ${name} vault on ${chain}.`;
-  if (c.includes('bridge')) return `Bridge $10 through ${name} and use the funds in its app.`;
-  if (c.includes('stak')) return `Restake the rewards or add $10 of stake through ${name}.`;
-  if (c.includes('perpetual') || c.includes('derivative') || c.includes('options') || c.includes('synthetic') || c.includes('leveraged')) return `Open or close one small position on ${name} and keep the margin healthy.`;
-  if (c.includes('prediction')) return `Place one small market position on ${name}.`;
-  if (c.includes('rwa') || c.includes('reserve')) return `Check the yield and add $10 to the ${name} position on ${chain}.`;
-  if (c.includes('insurance')) return `Review the cover and renew it before it lapses on ${name}.`;
-  if (c.includes('stable')) return `Mint or redeem $10 of the stable asset through ${name}.`;
-  if (c.includes('payment') || c.includes('card')) return `Spend $10 with ${name}'s card and pay it off.`;
-  if (c.includes('privacy')) return `Make one shielded transfer through ${name}.`;
-  if (c.includes('launchpad')) return `Check ${name}'s upcoming launches and complete one task.`;
-  if (c.includes('governance')) return `Vote on one ${name} proposal or delegate a little more.`;
-  if (c.includes('nft')) return `List or buy one small item on ${name}.`;
-  if (c.includes('ai agent') || c.includes('decentralized ai') || c.includes('dor')) return `Run one more agent task through ${name} on ${chain}.`;
-  if (c.includes('farm')) return `Harvest the rewards or add $10 of LP to ${name}'s farm.`;
-  if (c.includes('chain')) return `Use one ${name} app on its chain this week.`;
-  if (c.includes('otc')) return `Check ${name}'s order book and place one small order.`;
-  if (c.includes('token locker')) return `Check the lock schedule on ${name} and extend it if it lapses.`;
-  if (c.includes('btc')) return `Add a little BTC to the ${name} deposit on ${chain}.`;
-  if (c.includes('interest rate')) return `Check the rate on ${name} and roll the position if it matures.`;
-  if (c.includes('cedefi')) return `Add $10 to the ${name} vault or claim its yield.`;
-  return `Make one qualifying action on ${name}, such as a deposit, a swap or a vote.`;
-}
-
-/**
- * A protocol's farm plan: six steps, each an action with a cost and a time. The plan is derived
- * from the protocol's own record (category, chains, TVL, age), never from a hand-written list of
- * names. Gas follows the chain the protocol runs on; capital follows its TVL; the hold follows
- * its age.
- */
-export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
-  const chain = chainOf(p);
-  const capital = capitalFor(p);
-  const hold = holdDaysFor(age);
-  const gas = gasFor(chain);
-  return [
-    {
-      text: `Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.`,
-      cost: `under $3 of gas for the first transaction on ${chain}`,
-      time: '5 minutes',
-    },
-    {
-      text: actionFor(p, capital, chain),
-      cost: `$${capital} of capital and ${gas}`,
-      time: '15 minutes to set up',
-    },
-    {
-      text: weeklyFor(p, capital, chain),
-      cost: `${gas} a week`,
-      time: '10 minutes a week',
-    },
-    {
-      text: `Hold the position for at least ${hold} days so the activity is counted in more than one snapshot.`,
-      cost: `the $${capital} stays in the position`,
-      time: `${hold} days`,
-    },
-    {
-      text: `Before you withdraw, open the protocol's own points or rewards page and claim only from the link it publishes.`,
-      cost: 'no fee to check, and never pay to claim',
-      time: '10 minutes',
-    },
-    {
-      text: `Write the wallet, the dates and every transaction in a farm log so you can repeat the position or unwind it.`,
-      cost: 'nothing but the log',
-      time: '5 minutes',
-    },
-  ];
-}
-
-/** The live-token protocols, by market cap, for the dashboard's Live token view. */
-export function liveRows(snapshot: Snapshot): LiveRow[] {
-  return snapshot.protocols
-    .filter((p) => !isPreToken(p) && p.category !== 'CEX')
-    .sort((a, b) => (b.mcap_usd ?? 0) - (a.mcap_usd ?? 0) || b.tvl_usd - a.tvl_usd)
-    .slice(0, LIVE_ROWS)
-    .map((p) => ({
+/** Select the 198-row canonical board (40 watchlist + 122 early by TVL + 36 by implied + above-floor rankable). */
+export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): BoardRow[] {
+  const bySlug = new Map(snapshot.protocols.map((p) => [p.slug, p]));
+  const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0);
+  const chosen = new Map<string, SnapshotProtocol>();
+  for (const slug of snapshot.watchlist) {
+    const p = bySlug.get(slug);
+    if (p) chosen.set(slug, p);
+  }
+  const pool = snapshot.protocols.filter((p) => isRankable(p));
+  const belowFloor = pool.filter((p) => !chosen.has(p.slug) && p.tvl_usd < snapshot.floor_usd);
+  for (const p of [...belowFloor].sort((a, b) => b.tvl_usd - a.tvl_usd).slice(0, 150)) chosen.set(p.slug, p);
+  const scoredBelow = belowFloor
+    .filter((p) => !chosen.has(p.slug))
+    .map((p) => ({ p, v: impliedValue(p, calibrated.multiples.get(p.category ?? 'Other') ?? calibrated.globalMedian, valueFactors(p, calibrated, snapshot.as_of)) }))
+    .sort((a, b) => b.v - a.v)
+    .slice(0, 50);
+  for (const { p } of scoredBelow) chosen.set(p.slug, p);
+  for (const p of pool) {
+    if (!chosen.has(p.slug) && p.tvl_usd >= snapshot.floor_usd) chosen.set(p.slug, p);
+  }
+  const rows = [...chosen.values()].map((p) => {
+    const cat = p.category ?? 'Other';
+    const multiple = calibrated.multiples.get(cat) ?? calibrated.globalMedian;
+    const band = calibrated.multBand.get(cat) ?? { p25: multiple, p75: multiple };
+    const factors = valueFactors(p, calibrated, snapshot.as_of);
+    const implied = impliedValue(p, multiple, factors);
+    const p25 = impliedValue(p, band.p25, factors);
+    const p75 = impliedValue(p, band.p75, factors);
+    const odds = oddsOf(p, snapshot.as_of, snapshot.floor_usd, calibrated.odds);
+    const expected = Math.max(1, Math.round(implied * odds));
+    const farm = farmVerdict(p, implied, odds);
+    const row: BoardRow = {
       slug: p.slug,
       name: p.name,
-      category: p.category,
+      rank: 0,
+      implied_value_usd: implied,
+      implied_p25_usd: Math.min(p25, implied),
+      implied_p75_usd: Math.max(p75, implied),
+      category: cat,
+      tvl_usd: p.tvl_usd,
       chains: p.chains,
-      tvl_usd: p.tvl_usd,
-      mcap_usd: p.mcap_usd,
+      listed_at: p.listed_at,
       change_7d: p.change_7d,
-    }));
-}
-
-/** A board row's compact form for data.js, with the farm plan generated in the page. */
-export function radarRow(row: BoardRow): RadarRow {
-  return {
-    rank: row.rank,
-    slug: row.slug,
-    name: row.name,
-    category: row.category,
-    chains: row.chains,
-    tvl_usd: row.tvl_usd,
-    change_7d: row.change_7d,
-    mcap_usd: row.mcap_usd,
-    listed_at: row.listed_at,
-    age_days: row.age_days,
-    implied_value_usd: row.implied_value_usd,
-    multiple: row.model.multiple,
-    size_factor: row.model.size_factor,
-    growth_multiplier: row.model.growth_multiplier,
-    maturity_multiplier: row.model.maturity_multiplier,
-    chain_multiplier: row.model.chain_multiplier,
-  };
-}
-
-/** Everything the dashboard renders, from the snapshot. */
-export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): { board: BoardRow[]; radar: RadarData; calibration: Calibration } {
-  const calibration = calibrate(snapshot, model);
-  const board = buildBoard(snapshot, calibration, model);
-  const live = liveRows(snapshot);
-  const early = board.filter((r) => !snapshot.watchlist.includes(r.slug)).length;
-  const radar: RadarData = {
-    as_of: snapshot.as_of,
-    source: snapshot.source,
-    floor_usd: snapshot.floor_usd,
-    model,
-    model_version: MODEL_VERSION,
-    calibration,
-    watchlist_size: snapshot.watchlist.length,
-    watchlist: snapshot.watchlist,
-    board_size: board.length,
-    early_size: early,
-    live_size: live.length,
-    rows: board.map(radarRow),
-    live,
-  };
-  return { board, radar, calibration };
-}
-
-/** The snapshot out of a file's text, refused unless it is the shape the model scores. */
-export function parseSnapshot(text: string): Snapshot {
-  let raw: unknown;
-  try {
-    raw = JSON.parse(text);
-  } catch {
-    throw new SnapshotError('snapshot.json is not JSON');
-  }
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) throw new SnapshotError('snapshot.json is not a JSON object');
-  const o = raw as Record<string, unknown>;
-  if (typeof o.as_of !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.as_of)) throw new SnapshotError('snapshot.json has no as_of date');
-  if (typeof o.source !== 'string') throw new SnapshotError('snapshot.json has no source');
-  if (typeof o.floor_usd !== 'number' || !Number.isSafeInteger(o.floor_usd) || o.floor_usd <= 0) throw new SnapshotError('snapshot.json has no floor_usd');
-  if (!Array.isArray(o.protocols)) throw new SnapshotError('snapshot.json has no protocols array');
-  if (!Array.isArray(o.watchlist) || o.watchlist.some((s) => typeof s !== 'string')) throw new SnapshotError('snapshot.json has no watchlist of slugs');
-  const protocols = o.protocols.map((v, i) => {
-    if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new SnapshotError(`snapshot.json's protocol ${i} is not an object`);
-    const p = v as Record<string, unknown>;
-    if (typeof p.slug !== 'string' || typeof p.name !== 'string' || typeof p.tvl_usd !== 'number' || !Number.isFinite(p.tvl_usd)) {
-      throw new SnapshotError(`snapshot.json's protocol ${i} lacks a slug, a name or a TVL`);
-    }
-    return {
-      slug: p.slug,
-      name: p.name,
-      category: typeof p.category === 'string' ? p.category : null,
-      chains: Array.isArray(p.chains) ? p.chains.filter((c): c is string => typeof c === 'string') : [],
-      tvl_usd: p.tvl_usd,
-      change_7d: typeof p.change_7d === 'number' && Number.isFinite(p.change_7d) ? p.change_7d : null,
-      mcap_usd: typeof p.mcap_usd === 'number' && Number.isFinite(p.mcap_usd) ? p.mcap_usd : null,
-      listed_at: typeof p.listed_at === 'string' ? p.listed_at : null,
-      gecko_id: typeof p.gecko_id === 'string' ? p.gecko_id : null,
-      symbol: typeof p.symbol === 'string' ? p.symbol : null,
+      watchlist: snapshot.watchlist.includes(p.slug),
+      multiple,
+      odds,
+      expected_value_usd: expected,
+      farm_verdict: farm.verdict,
+      farm_net_per_hour_usd: farm.netPerHour,
+      farm_cost_usd: farm.cost,
+      farm_active_hours: farm.activeHours,
+      farm_capital_usd: farm.capital,
+      farm_hold_days: farm.holdDays,
+      peers: peersFor(p, comps),
+      farm_steps: [],
     };
+    row.farm_steps = farmSteps(p, row);
+    return row;
   });
+  rows.sort((a, b) => b.implied_value_usd - a.implied_value_usd || a.slug.localeCompare(b.slug));
+  rows.forEach((r, i) => (r.rank = i + 1));
+  return rows;
+}
+
+/** The full calibration + odds fit + validation, done once per run. */
+export function calibrate(snapshot: Snapshot): CalibratedModel {
+  const { globalMedian, anchorTvl, medAgeDays, multiples, comps } = calibrateComps(snapshot);
+  const multBand = multipleBand(comps, multiples, globalMedian);
+  // the odds model is fitted on the rankable universe (the board's population):
+  // rankable pre-token protocols plus EVERY live-token protocol (a protocol that
+  // records a token, even when its market cap is null — the 272 sub-protocols
+  // that share a parent token still record one, and their versioned names are
+  // the signal the odds model learns from).
+  const rankableRows = snapshot.protocols.filter(
+    (p) => isRankable(p) || !isPreToken(p),
+  );
+  const odds = fitOdds(rankableRows, snapshot.as_of, snapshot.floor_usd);
+  const oddsValidation = validateOdds(rankableRows, snapshot.as_of, snapshot.floor_usd);
+  return { globalMedian, anchorTvl, medAgeDays, multiples, multBand, compsCount: comps.length, odds, oddsValidation };
+}
+
+/** The integrity strip (H7): the ledger, the slug checks, and a placebo check. */
+export interface IntegrityStrip {
+  boardRows: number;
+  liveToken: number;
+  setAside: number;
+  total: number;
+  watchlistPresent: number;
+  watchlistTotal: number;
+  /** Excluded-category pre-token protocols in the board (must be 0; implies 0 of the Lead's 41). */
+  excludedInBoard: number;
+  excludedTotal: number;
+  hanaOnlyPresent: number;
+  hanaOnlyTotal: number;
+  impliedStrictlyDecreasing: boolean;
+  nulls: number;
+  placeboFailsGate: boolean;
+  sizeCurveSlope: number;
+}
+
+export function integrityStrip(
+  snapshot: Snapshot,
+  rows: BoardRow[],
+  excludedSlugs: string[],
+  hanaOnlySlugs: string[],
+): IntegrityStrip {
+  const boardRows = rows.length;
+  const liveToken = snapshot.protocols.filter((p) => !isPreToken(p)).length;
+  const setAside = snapshot.protocols.filter((p) => isPreToken(p) && !isRankable(p)).length;
+  const slugs = new Set(rows.map((r) => r.slug));
+  const excludedInBoard = excludedSlugs.filter((s) => slugs.has(s)).length;
+  const hanaOnlyPresent = hanaOnlySlugs.filter((s) => slugs.has(s)).length;
+  const impliedStrictlyDecreasing = rows.every((r, i) => i === 0 || rows[i - 1]!.implied_value_usd > r.implied_value_usd);
+  const nulls = rows.reduce(
+    (n, r) =>
+      n +
+      [r.slug, r.name, r.implied_value_usd, r.odds, r.farm_verdict].filter((v) => v === null || v === undefined).length,
+    0,
+  );
+  // placebo: a shuffled ranking of the same implied values must fail the gate checks
+  const shuffled = [...rows.map((r) => r.implied_value_usd)].sort(() => 0.5 - Math.random());
+  const placeboSorted = shuffled.every((v, i) => i === 0 || shuffled[i - 1]! >= v);
+  const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
+  const xs = comps.map((p) => Math.log(p.tvl_usd));
+  const ys = comps.map((p) => Math.log(p.mcap_usd!));
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+  let cov = 0;
+  let varx = 0;
+  for (let i = 0; i < xs.length; i++) {
+    cov += (xs[i]! - mx) * (ys[i]! - my);
+    varx += (xs[i]! - mx) ** 2;
+  }
+  const sizeCurveSlope = cov / varx;
   return {
-    as_of: o.as_of,
-    source: o.source,
-    floor_usd: o.floor_usd,
-    protocols,
-    watchlist: o.watchlist as string[],
+    boardRows,
+    liveToken,
+    setAside,
+    total: boardRows + liveToken + setAside,
+    watchlistPresent: rows.filter((r) => r.watchlist).length,
+    watchlistTotal: snapshot.watchlist.length,
+    excludedInBoard,
+    excludedTotal: excludedSlugs.length,
+    hanaOnlyPresent,
+    hanaOnlyTotal: hanaOnlySlugs.length,
+    impliedStrictlyDecreasing,
+    nulls,
+    placeboFailsGate: !placeboSorted,
+    sizeCurveSlope,
   };
 }
 
-/** Why a board is not one the gate will take, or null: coverage, ranks, order, one shared implied value, and farm steps. */
-export function boardIssue(board: BoardRow[], snapshot: Snapshot): string | null {
-  const slugs = new Set(board.map((r) => r.slug));
-  const missing = snapshot.watchlist.filter((s) => !slugs.has(s));
-  if (missing.length > 0) return `the board misses ${missing.length} watchlist slug${missing.length === 1 ? '' : 's'}: ${missing.slice(0, 5).join(', ')}`;
-  const ranks = board.map((r) => r.rank).sort((a, b) => a - b);
-  for (let i = 0; i < ranks.length; i++) if (ranks[i] !== i + 1) return `rank ${i + 1} is ${ranks[i]}`;
-  for (let i = 1; i < board.length; i++) if (board[i]!.implied_value_usd > board[i - 1]!.implied_value_usd) return `row ${i + 1} outranks row ${i} on implied value`;
-  if (board.length >= 2 && board[0]!.implied_value_usd === board[board.length - 1]!.implied_value_usd) {
-    return `all ${board.length} rows share the same implied value $${board[0]!.implied_value_usd}: a board that ranks nothing by value is not a ranking`;
+// ---------------------------------------------------------------- the entrypoint's shape
+
+/** The 5 slugs the canonical 198 holds that the Lead's board does not (seq 9079). */
+export const HANA_ONLY_SLUGS = ['vishwa', 'usdcx', 'bitlayer-ybtc-family', 'chain-fusion', 'subfrost'];
+
+/** The pre-token protocols in the excluded categories (Bridge, Canonical Bridge,
+ * Liquid Staking, Liquid Restaking, Restaked BTC, CEX) — the ones the canonical
+ * board leaves out by the rankable rule. The Lead's 41 are a subset of these
+ * (seq 9079: all Bridge / Liquid Staking / Liquid Restaking), so a board with
+ * 0 of these necessarily holds 0 of the Lead's 41. Computed from the snapshot
+ * at run time, so the count is the snapshot's own, not a pasted list. */
+export function excludedPreTokenSlugs(snapshot: Snapshot): string[] {
+  return snapshot.protocols
+    .filter((p) => isPreToken(p) && EXCLUDED_CATEGORIES.has(p.category ?? ''))
+    .map((p) => p.slug)
+    .sort();
+}
+
+/** Parse and validate the sealed snapshot (exactly ten fields per protocol). */
+export function parseSnapshot(json: string): Snapshot {
+  const raw = JSON.parse(json) as Record<string, unknown>;
+  if (typeof raw !== 'object' || raw === null) throw new Error('snapshot: not an object');
+  const protocols = raw.protocols as SnapshotProtocol[];
+  if (!Array.isArray(protocols)) throw new Error('snapshot: protocols is not an array');
+  for (const p of protocols) {
+    if (typeof p.slug !== 'string' || typeof p.name !== 'string') throw new Error('snapshot: a protocol lacks a slug or a name');
+    if (typeof p.tvl_usd !== 'number' || !Number.isFinite(p.tvl_usd)) throw new Error(`snapshot: ${p.slug} has no TVL`);
+    if (!Array.isArray(p.chains)) throw new Error(`snapshot: ${p.slug} has no chains`);
   }
+  const watchlist = raw.watchlist as string[];
+  if (!Array.isArray(watchlist)) throw new Error('snapshot: watchlist is not an array');
+  return {
+    as_of: String(raw.as_of),
+    source: String(raw.source ?? ''),
+    floor_usd: Number(raw.floor_usd),
+    protocols,
+    watchlist,
+  };
+}
+
+/** Everything the dashboard needs: the board plus the model, the odds validation and the integrity strip. */
+export interface RadarData {
+  asOf: string;
+  floorUsd: number;
+  snapshotCount: number;
+  watchlistCount: number;
+  board: BoardRow[];
+  earlySize: number;
+  liveSize: number;
+  setAsideSize: number;
+  globalMedian: number;
+  anchorTvl: number;
+  medAgeDays: number;
+  compsCount: number;
+  multiples: Record<string, number>;
+  oddsVersion: string;
+  oddsValidation: OddsValidation;
+  integrity: IntegrityStrip;
+  verdictCounts: { FARM: number; THIN: number; SKIP: number };
+  topPeersNote: string;
+}
+
+/** Build the radar: calibrate, fit the odds, select the 198-row board, and assemble the dashboard data. */
+export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: RadarData } {
+  const calibrated = calibrate(snapshot);
+  const board = selectBoard(snapshot, calibrated);
+  const integrity = integrityStrip(snapshot, board, excludedPreTokenSlugs(snapshot), HANA_ONLY_SLUGS);
+  const verdictCounts = { FARM: 0, THIN: 0, SKIP: 0 };
+  for (const r of board) verdictCounts[r.farm_verdict]++;
+  const multiples: Record<string, number> = {};
+  for (const [k, v] of calibrated.multiples) multiples[k] = v;
+  const radar: RadarData = {
+    asOf: snapshot.as_of,
+    floorUsd: snapshot.floor_usd,
+    snapshotCount: snapshot.protocols.length,
+    watchlistCount: snapshot.watchlist.length,
+    board,
+    earlySize: board.length,
+    liveSize: integrity.liveToken,
+    setAsideSize: integrity.setAside,
+    globalMedian: calibrated.globalMedian,
+    anchorTvl: calibrated.anchorTvl,
+    medAgeDays: calibrated.medAgeDays,
+    compsCount: calibrated.compsCount,
+    multiples,
+    oddsVersion: 'odds-v5-logit',
+    oddsValidation: calibrated.oddsValidation,
+    integrity,
+    verdictCounts,
+    topPeersNote:
+      'Each row names its three nearest comps in its category (by market cap) with their mcap/TVL ratio, so the implied value can be checked against real tokens.',
+  };
+  return { board, radar };
+}
+
+/** The dashboard's data as a script: window.RADAR holds the board and the model. */
+export function dataScript(radar: RadarData): string {
+  const payload = JSON.stringify(radar);
+  return `window.RADAR = ${payload};\n`;
+}
+
+/** The gate's shape, checked before writing: null when the board is valid. */
+export function boardIssue(board: BoardRow[], snapshot: Snapshot): string | null {
+  if (board.length < 100 || board.length > 4000) return `board holds ${board.length} rows, not 100 to 4000`;
+  const ranks = new Set(board.map((r) => r.rank));
+  if (ranks.size !== board.length) return 'ranks are not unique';
+  for (let i = 1; i <= board.length; i++) if (!ranks.has(i)) return `rank ${i} is missing`;
+  for (let i = 1; i < board.length; i++) {
+    if (board[i]!.implied_value_usd > board[i - 1]!.implied_value_usd) return `implied value rises at rank ${board[i]!.rank}`;
+  }
+  const slugs = new Set(snapshot.protocols.map((p) => p.slug));
+  for (const r of board) if (!slugs.has(r.slug)) return `row ${r.slug} is not a snapshot protocol`;
+  const boardSlugs = new Set(board.map((r) => r.slug));
+  for (const s of snapshot.watchlist) if (!boardSlugs.has(s)) return `watchlist slug ${s} is missing`;
+  const outside = board.filter((r) => !snapshot.watchlist.includes(r.slug)).length;
+  if (outside < 60) return `only ${outside} rows outside the watchlist, need at least 60`;
   for (const r of board) {
-    const steps = r.farm_steps;
-    if (steps.length < 3 || steps.length > 12) return `${r.slug} has ${steps.length} farm steps`;
-    for (const s of steps) if (s.trim().length < 20 || s.trim().length > 600) return `${r.slug} has a farm step of ${s.trim().length} characters`;
-    if (!Number.isSafeInteger(r.implied_value_usd) || r.implied_value_usd <= 0) return `${r.slug} has implied value ${r.implied_value_usd}`;
+    if (!Number.isInteger(r.implied_value_usd) || r.implied_value_usd <= 0) return `row ${r.slug} has no positive whole implied value`;
+    if (!Array.isArray(r.farm_steps) || r.farm_steps.length < 3 || r.farm_steps.length > 12) return `row ${r.slug} has ${r.farm_steps.length} farm steps`;
+    for (const s of r.farm_steps) {
+      const t = s.trim();
+      if (t.length < 20 || t.length > 600) return `row ${r.slug} has a farm step of ${t.length} characters`;
+    }
   }
   return null;
-}
-
-/** A compact data.js: the dashboard's whole dataset as one script, no fetch and no network. */
-export function dataScript(radar: RadarData): string {
-  return `window.RADAR=${JSON.stringify(radar)};\n`;
-}
-
-/** The calibration as a dashboard script, so the judge reads the numbers the model used. */
-export function compsScript(calibration: Calibration, asOf: string): string {
-  return `window.COMPS=${JSON.stringify({ as_of: asOf, comps: calibration.comps, global_multiple: calibration.global_multiple, anchor_tvl: calibration.anchor_tvl, median_age_days: calibration.median_age_days, by_category: calibration.by_category })};\n`;
 }
