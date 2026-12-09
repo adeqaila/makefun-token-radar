@@ -1,16 +1,14 @@
-// Token Radar, model comps-3 (Node 22, standard library only).
+// Comps-4 — Fitted Odds Radar (token-radar-01, slot 3).
 //
-// The program reads the sealed snapshot from /input/snapshot.json (or --input <file|dir>),
-// calibrates the comparables model on the snapshot's own token protocols, scores every
-// pre-token protocol, writes the ranked board to /output/board.json, writes the dashboard's
-// data beside the page, copies this repository's dashboard/ and screenshots/ to /output, and
-// writes /output/dossier.json, the summary the judge reads, with the vendored make.fun library.
+// A token launch radar that ranks pre-token protocols by an implied value and shows
+// a reader how to farm each one. Node 22, standard library only.
 //
-// The dashboard is a static page, no framework and no network: dashboard/index.html,
-// dashboard/app.css and dashboard/app.js read /output/data.js and /output/dashboard/comps.js,
-// which this program writes from the same board and the same calibration. The calibration is
-// recomputed from the snapshot on every run, so the page the judge reads and the board it
-// ranks can never disagree about the model.
+// The program reads the sealed snapshot from /input/snapshot.json (or --input
+// <file|dir>), calibrates the comps-2 value model and fits the token-odds model
+// (lib/odds.ts, logistic V5) on the snapshot's own protocols, builds the 198-row
+// canonical board, and writes /output/board.json, /output/data.js, /output/dashboard/
+// and /output/screenshots/ (copied from this repository), and /output/dossier.json
+// with buildDossier from vendor/makefun-board.ts.
 //
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
@@ -18,7 +16,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { boardIssue, buildRadar, compsScript, dataScript, parseSnapshot } from './lib/model.ts';
+import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/model.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -45,7 +43,7 @@ if (!existsSync(inputFile)) {
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
-const { board, radar, calibration } = buildRadar(snapshot);
+const { board, radar } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
 if (issue !== null) {
   process.stderr.write(`token radar: the model wrote a board the gate refuses: ${issue}\n`);
@@ -71,19 +69,7 @@ function copyFiles(from: string, to: string): string[] {
   return copied;
 }
 
-const dashboardFiles = copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
-// The calibration table is generated from the snapshot, not shipped: it is written beside the
-// page so the dossier's text carries the numbers the model used, and the page renders them.
-writeFileSync(join(out, 'dashboard', 'comps.js'), compsScript(calibration, snapshot.as_of));
-
-// The dossier's text shows the dashboard's source whole while it fits in 65,536 bytes; warn
-// loudly when it does not, so a too-big page is caught before it is handed in.
-let dashboardBytes = 0;
-for (const name of readdirSync(join(out, 'dashboard'))) dashboardBytes += statSync(join(out, 'dashboard', name)).size;
-if (dashboardBytes > TEXT_MAX_BYTES) {
-  process.stderr.write(`token radar: dashboard source is ${dashboardBytes} bytes, past the ${TEXT_MAX_BYTES} the dossier shows whole: the judge would read a partial source\n`);
-}
-
+copyFiles(join(here, 'dashboard'), join(out, 'dashboard'));
 const shots = copyFiles(join(here, 'screenshots'), join(out, 'screenshots'));
 if (shots.length < 3) {
   process.stderr.write(`token radar: screenshots/ holds ${shots.length} image${shots.length === 1 ? '' : 's'}: hand in 3, the board, a detail view and a filtered view\n`);
@@ -99,8 +85,10 @@ for (const name of shots) {
 // The dossier is written last: the scorer rebuilds it from this /output and compares bytes.
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: { max_files: 400, max_bytes: 4_194_304 } }));
 
+const v = radar.oddsValidation;
 process.stdout.write(
-  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.early_size} early, ${radar.live_size} live set aside)\n` +
-    `token radar: comps-3 calibrated on ${calibration.comps} token protocols, global multiple ${calibration.global_multiple}, anchor TVL $${Math.round(calibration.anchor_tvl / 1e6)}M\n` +
-    `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (${dashboardFiles.length + 1} files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
+  `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.earlySize} early, ${radar.liveSize} live set aside, ${radar.setAsideSize} set aside)\n` +
+    `token radar: odds blind AUC ${v.blindAuc.toFixed(3)} / Brier ${v.blindBrier.toFixed(3)}; walk-forward AUC ${v.wfAuc.toFixed(3)} / Brier ${v.wfBrier.toFixed(3)}\n` +
+    `token radar: farm verdicts FARM ${radar.verdictCounts.FARM} / THIN ${radar.verdictCounts.THIN} / SKIP ${radar.verdictCounts.SKIP}\n` +
+    `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );
