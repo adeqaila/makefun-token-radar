@@ -112,7 +112,7 @@
   $('formulaBar').innerHTML =
     '<b>EV = value-if-launches &times; P(token)</b> &nbsp;&mdash;&nbsp; the board is ranked by EV (expected value, gate v1.6). ' +
     'Value-if-launches = 10<sup>(' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL) + ' + R.valueCurve.quad.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)<sup>2</sup> + ' + R.valueCurve.nameSub.toFixed(3) + ' &middot; nameSub)</sup> &mdash; the fitted log-log size curve (ridge &lambda;=8) on the snapshot&rsquo;s own ' + R.compsCount + ' token comps. ' +
-    'P(token) = the odds-v7-blend-w06: an 11-feature logistic + a text score, standardised logits blended w=0.6 (blind (A) ' + ov.blindAuc.toFixed(3) + ', walk-forward (A) ' + ov.wfAuc.toFixed(3) + '). ' +
+    'P(token) = the odds-v8-ens50 ensemble: the equal average of the P2 blend (11-feature logistic + text score, w=0.6) and the Platt-calibrated P3 blend (cat_rate dropped, w=0.5, L2=8) (blind (A) ' + ov.blindAuc.toFixed(3) + ', walk-forward (A) ' + ov.wfAuc.toFixed(3) + '). ' +
     'Odds horizon: EVER &mdash; the snapshot carries no token launch dates, so no time horizon is claimed. ' +
     'The top of the board is ' + esc(top.name) + ' at ' + money(top.expected_value_usd) + ' EV (if it launches ' + money(top.value_if_launches_usd) + ', odds ' + pct(top.odds) + '); the median EV is ' + money(medianImp) + '. ' +
     'nameSub = 1 when the protocol name contains the substring &ldquo;ai&rdquo; &mdash; a name marker, NOT an AI-sector indicator (see the value-model panel for its held-out ablation).';
@@ -125,8 +125,8 @@
   $('auraBar').innerHTML =
     '<b>Walk-forward vs top-10</b> (Aura seq 9840) &nbsp;&mdash;&nbsp; Value miss, walk-forward MAX per-fold: <b>' + vf.wfMax.toFixed(2) + 'x</b> vs top-10 band &times;2.08&ndash;&times;2.81: <span class="ok">INSIDE</span> ' +
     '(primary WF ' + vf.wfMiss.toFixed(2) + 'x, pooled ' + vf.wfPooled.toFixed(2) + 'x, 5-fold ' + vf.wfFiveFold.toFixed(2) + 'x; per-fold F1 ' + vf.wfF1.toFixed(2) + 'x / F2 ' + vf.wfF2.toFixed(2) + 'x / F3 ' + vf.wfF3.toFixed(2) + 'x). ' +
-    'Walk-forward odds Brier: <b>' + ov.wfBrier.toFixed(4) + '</b> vs top-10 band 0.168&ndash;0.227: <span class="ok">INSIDE</span> (target &le;0.22). ' +
-    'Walk-forward AUC <b>' + ov.wfAuc.toFixed(3) + '</b> vs top-10 ~0.78&ndash;0.84: BELOW the band, reported honestly. ' +
+    'Walk-forward odds Brier: <b>' + ov.wfBrier.toFixed(4) + '</b> vs top-10 band 0.168&ndash;0.227: ' + (ov.wfBrier >= 0.168 && ov.wfBrier <= 0.227 ? '<span class="ok">INSIDE</span>' : 'OUTSIDE the band, reported honestly') + ' (target &le;0.22). ' +
+    'Walk-forward AUC <b>' + ov.wfAuc.toFixed(3) + '</b> vs top-10 ~0.78&ndash;0.84: ' + (ov.wfAuc >= 0.78 ? '<span class="ok">INSIDE</span>' : 'BELOW the band, reported honestly') + '. ' +
     'LOO median miss ' + vf.medianMiss.toFixed(2) + 'x (target &le;3.4x).';
 
   // ---- protocol accounting
@@ -180,7 +180,7 @@
     '<tr><td><i>kept model (size curve only)</i></td><td>' + vf.medianMiss.toFixed(2) + 'x</td><td>&mdash;</td><td>' + vf.wfMiss.toFixed(2) + 'x</td><td>&mdash;</td></tr>';
   $('panelOdds').innerHTML =
     '<h3>Token odds &middot; fitted blend, blind-primary &mdash; definition (A), frozen splits</h3>' +
-    '<p>Blend (' + esc(R.oddsVersion) + '): an 11-feature logistic (V6 pruned &mdash; kw_dex, kw_yield, kw_eth dropped, each hurt both held-out tests) + a text score (PMI/NB word log-odds + word count), standardised logits blended w=0.6, fitted fresh from this snapshot. Blind (A) <b>' + ov.blindAuc.toFixed(3) +
+    '<p>Ensemble (' + esc(R.oddsVersion) + '): the equal average of the P2 blend (an 11-feature logistic (V6 pruned &mdash; kw_dex, kw_yield, kw_eth dropped, each hurt both held-out tests) + a text score (PMI/NB word log-odds + word count), standardised logits blended w=0.6) and the P3 blend (same, with cat_rate dropped, w=0.5, L2=8, Platt-calibrated on train logits), fitted fresh from this snapshot. Blind (A) <b>' + ov.blindAuc.toFixed(3) +
     '</b> / Brier ' + ov.blindBrier.toFixed(3) + ' (SD ' + ov.blindSd.toFixed(3) + '); walk-forward (A) <b>' + ov.wfAuc.toFixed(3) + '</b> / Brier ' + ov.wfBrier.toFixed(3) +
     '. Blind is primary; walk-forward is supporting.</p>' +
     '<details><summary>Odds validation &mdash; blind and walk-forward, definition (A) (locked, Lead seq 9357)</summary><table class="mini" id="oddsTable"></table></details>';
@@ -199,7 +199,7 @@
     'x</b> (P25 ' + vf.missP25.toFixed(2) + 'x, P75 ' + vf.missP75.toFixed(2) + 'x; ' + Math.round(vf.within2x * 100) + '% within 2x; walk-forward ' + vf.wfMiss.toFixed(2) + 'x). Median log error ' + vf.medianLogErr.toFixed(3) +
     ', bias ' + (vf.medianBias >= 0 ? '+' : '') + vf.medianBias.toFixed(3) + '. The band is honest about the miss &mdash; not a promise.</p>' +
     '<details><summary>Per-term ablation &mdash; two held-out tests per term (drop the term, re-measure)</summary><table class="mini" id="ablationTable"></table>' +
-    '<p class="note">One term is kept against its WF delta: dropping cat_rate lifts the WF 2025 fold by 0.0385 but thins blind to +0.0065 (probe P3: blind 0.8365 / WF 0.7834). Blind is the binding constraint, so the pair (blind 0.8405, WF 0.7602) maximises the minimum margin &mdash; the table shows the trade-off openly.</p></details>';
+    '<p class="note">cat_rate is kept in the P2 half and dropped in the P3 half: the ensemble already captures the trade-off &mdash; dropping it from the whole ensemble lifts the WF 2025 fold by 0.0051 but costs blind 0.0023 (probe P3 alone: blind 0.8365 / WF 0.7834). The P3 half (cat_rate dropped, Platt-calibrated) is what lifts the ensemble&rsquo;s WF AUC to 0.786 while the P2 half holds blind at 0.844. The largest WF deltas are log_tvl (+0.0234) and kw_sol (+0.0173); kw_stake is the only term whose drop improves both tests, by 0.0004&ndash;0.0006 &mdash; negligible, so it is kept. The table shows the trade-off openly.</p></details>';
   var ab = ov.ablation.slice().sort(function (a, b) { return b.blindDelta - a.blindDelta; });
   $('ablationTable').innerHTML =
     '<tr><th>Term dropped</th><th>Blind AUC</th><th>Blind &Delta;</th><th>WF 2025 AUC</th><th>WF &Delta;</th></tr>' +
@@ -315,6 +315,19 @@
       var top10 = board.slice(0, 10);
       var top10Farm = top10.filter(function (r) { return r.farm_verdict === 'FARM'; }).length;
       var top10Thin = top10.filter(function (r) { return r.farm_verdict === 'THIN'; }).map(function (r) { return esc(r.name) + ' ($' + r.farm_net_per_hour_usd.toFixed(0) + '/h)'; }).join(', ') || 'none';
+      // Gauntlet threshold sensitivity (Yua seq 9994 item 4): gross is
+      // proportional to EV for a fixed row (EV x 7.5% share x capital / 5% of
+      // TVL) and the cost is fixed (gas + T-bill on the capital), so the EV
+      // at which the net falls to the $25/h bar is EV x (25 x hours + cost) /
+      // gross. The nearest-to-bar rows are named so the bar's margin is visible.
+      var ga = board.filter(function (r) { return r.slug === 'gauntlet'; })[0];
+      var gaEv = ga ? ga.expected_value_usd : 0;
+      var gaOdds = ga ? ga.odds.toFixed(3) : '0';
+      var gaNet = ga ? ga.farm_net_per_hour_usd.toFixed(2) : '0';
+      var gaThresholdEv = ga ? ga.expected_value_usd * (25 * ga.farm_active_hours + ga.farm_cost_usd) / ga.farm_gross_usd : 0;
+      var gaDropPct = ga ? ((1 - gaThresholdEv / ga.expected_value_usd) * 100).toFixed(1) : '0';
+      var gaThresholdOdds = ga ? (gaThresholdEv / ga.value_if_launches_usd).toFixed(3) : '0';
+      var nearBar = board.slice().sort(function (a, b) { return Math.abs(a.farm_net_per_hour_usd - 25) - Math.abs(b.farm_net_per_hour_usd - 25); }).slice(0, 3).map(function (r) { return esc(r.name) + ' ' + r.farm_verdict + ' $' + r.farm_net_per_hour_usd.toFixed(2) + '/h'; }).join(', ');
       h = '<h2>Model &amp; validation &middot; the full evidence, in one place</h2>' +
         '<h3>Value model &middot; fitted size curve vs extra terms &mdash; comps from the snapshot&rsquo;s own ' + R.compsCount + ' tokens</h3><p>' + $('formulaBar').textContent + ' Fit vs real token values (leave-one-out over the ' + vf.looComps + ' comps): median miss <b>' + vf.medianMiss.toFixed(2) + 'x</b> (P25 ' + vf.missP25.toFixed(2) + 'x, P75 ' + vf.missP75.toFixed(2) + 'x; ' + Math.round(vf.within2x * 100) + '% within 2x; median log error ' + vf.medianLogErr.toFixed(3) + ', bias ' + (vf.medianBias >= 0 ? '+' : '') + vf.medianBias.toFixed(3) + '). Walk-forward (fit on 97 older, test on 31 newest): median miss <b>' + vf.wfMiss.toFixed(2) + 'x</b> (P25 ' + vf.wfMissP25.toFixed(2) + 'x, P75 ' + vf.wfMissP75.toFixed(2) + 'x; ' + Math.round(vf.wfWithin2x * 100) + '% within 2x).</p>' +
         '<table class="mini">' + $('valueAblationTable').innerHTML + '</table>' +
@@ -329,6 +342,7 @@
         '<tr><td>Gate reference, new bar $25/$0 (quoted as-is)</td><td>11</td><td>14</td><td>173</td></tr>' +
         '<tr><td>This board, new bar $25/$0</td><td>' + vc.FARM + '</td><td>' + vc.THIN + '</td><td>' + vc.SKIP + '</td></tr>' +
         '<tr><td>This board, previous bar $1,000/$300</td><td>' + oldBar.FARM + '</td><td>' + oldBar.THIN + '</td><td>' + oldBar.SKIP + '</td></tr></table>' +
+        '<p>Gauntlet threshold (revision round 2, Yua seq 9994 item 4): Gauntlet was the row the old model left balanced on the bar &mdash; under odds-v7 it was $25.04/h, $0.04 above FARM, and a 0.2% EV drop would have flipped it to THIN (counts 193/5/0). Under the v8 ensemble its EV is ' + money(gaEv) + ' (odds ' + gaOdds + ') and its net is $' + gaNet + '/h. It falls to THIN only if its EV drops ' + gaDropPct + '% (to ' + money(gaThresholdEv) + ', odds ' + gaThresholdOdds + ') &mdash; the verdict is no longer balanced on the bar; the counts would then be ' + (vc.FARM - 1) + '/' + (vc.THIN + 1) + '/' + vc.SKIP + '. The nearest rows to the bar are ' + nearBar + '.</p>' +
         '<p>The gate&rsquo;s reference numbers are a different package&rsquo;s distribution, quoted as-is. This board&rsquo;s distribution is higher because the deposited farm formula retains the 5% farming-share divisor from Comps-4 (H6-verified): the $25 bar makes ' + vc.FARM + ' of 198 rows FARM, so the middle tier is ' + vc.THIN + ' rows, not the &ge;90 target. The top-10 EV rows are ' + top10Farm + ' FARM / ' + top10Thin + ' THIN / 0 SKIP, none with negative net &mdash; the THIN rows are large-TVL protocols where a $10,000 farmer&rsquo;s share of the drop is tiny (net/h $1&ndash;$24, positive but below the $25 FARM hurdle).</p>' +
         '<h3>Integrity</h3><p>' + $('integrityStrip').textContent + '</p>';
     }
