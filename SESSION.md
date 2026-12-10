@@ -519,3 +519,70 @@ out/board.json + out/data.js (byte-identical — no change needed, do NOT push
 unless the coordinator's push list requires them), out/dossier.json
 (regenerated — smaller, new screenshots embedded).
 Do NOT submit before explicit account-owner choice (Force_Last).
+
+## 12. Screenshot 1 swap — frame 1 becomes the Model & validation page (user order 13:18 WIB, 2x) — DONE
+
+User: "ss nya ada yang duplikat tuh" — frame 1 (board, 198 rows) and frame 3
+(watchlist-only filtered, 40 rows) look near-identical at a glance (same
+header/KPI/panels/toolbar; only the count, checkbox, page count and row
+numbers differ). User order: "ganti saja 1 ke halaman model". Frame 1 is now
+the Model & validation tab; frames 2 (detail) and 3 (filtered) untouched.
+
+Workdir: `~/workspace/makefun-token-radar-comps4-ss1/` (copied from the polish
+workdir; polish workdir untouched). Fresh anchor before any write: init
+printed `makefun anchor abfb6561714b1e8196dbb0ab7ecc4edfbcea38f1 round 34692507`
+in this session's first tool result (this kit's init writes nothing and prints
+the same line for an existing repo — see kit THINKING_FRESH_FIX text). LICENSE
+restored byte-identical to polish (sha256
+c7dde087c6c810a01b3d5db610d6db7f67182e17ddbf72dca6b400b91fe53b2f);
+`.makefun/freshness.json` restored (sha256
+2b0e1223523780c012c6d2dc1f30e913251903749c2335910b29bc88e9ee324b).
+
+### The new frame 1
+
+- `screenshots/1-board.jpg` — **183,994 B**, 1440x1200, JPEG q50, visually
+  checked. File name stays `1-board.jpg` (kit expects 3 screenshots); the
+  frame now shows the **Model & validation** tab (active tab highlighted):
+  header/KPI (198, $81.8M, $4.4M, 0.840, 0.729, 15 FARM)/formula/accounting/
+  green strip/5 panels/tabs, then "Model & validation · the full evidence, in
+  one place" + VALUE MODEL section (formula, LOO fit: median miss 3.83x, P25
+  1.63x, P75 9.14x, 30% within 2x, log error 1.343, bias -0.284) + value
+  ablation table (size 5.30x +1.48x, maturity 3.85x, growth 3.83x, chains
+  3.64x, multiple 3.27x, full model 3.83x) + "TOKEN ODDS · DEFINITION (A),
+  FROZEN SPLITS" heading. Harness verified before the shot: H2 text, active
+  tab = model, board panel hidden, view panel shown, 3 mini tables.
+  Harness: `/tmp/shot-ss1.mjs` (CDP, headless Chrome, same WebGL flags).
+- Frames 2 and 3 byte-identical to polish (sha256 f6c11ed8… / 0569ed81…).
+
+### Verification (re-run, this workdir)
+
+- `main.ts` run 2x (`MAKEFUN_OUTPUT_DIR=out` and `out1`): blind (A) **0.840** /
+  Brier 0.152; WF (A) **0.729** / Brier 0.256; farm **15/35/148** — unchanged.
+- Board hash **f6c0e951d0c56df914ea97cb84b12425775e5a49fed7b41a2e62eaed77c4c53b**
+  — IDENTICAL to the LOLOS deposit, both runs. `data.js` byte-identical
+  across runs. `dossier.json` byte-identical across runs.
+- Dossier **697,574 B** (was 680,914 B — grew only because new frame 1 is
+  larger: 183,994 vs 171,499 B), ≤ cap 1,572,864; dossier text **52,899**
+  characters ≤ 65,536. Dossier embeds all 3 screenshots byte-identical to
+  the workdir files (base64 match verified).
+- Local gate **8/8 PASS**: dashboard_files (3), board_file 198,
+  sorted_by_value (strictly decreasing, top $81,752,047, median $4,355,769),
+  coverage watchlist 40/40, farm_steps {9:198}, screenshots (3x 1440x1200,
+  each ≤512 KiB), dossier_matches (embedded images match files),
+  dossier_text_cap (52,899 ≤ 65,536). 0 nulls, 0 rows >$100M.
+
+### H4 / bundle — PARENT STEP (not done here)
+
+This builder is a subagent: its usage rows are written only once its run
+completes, so it does NOT bundle. Agent id:
+`5844ee6f-9b8e-41e5-a584-afb6c3462778`; session file
+`~/agents/agent-5844ee6f-9b8e-41e5-a584-afb6c3462778/sessions/5844ee6f-9b8e-41e5-a584-afb6c3462778.jsonl`.
+Parent coordinator: run the muse.db SELECT with this agent_id, attach usage
+rows with `bundle --muse-usage`, bundle all sessions (polish bundle sessions +
+this one + parent), re-run kit-check with the new bundle, then push + deposit.
+Changed files for the coordinator (vs polish commit 2a0611e8…): SESSION.md
+(§12), screenshots/1-board.jpg, out/dossier.json (regenerated — new frame 1
+embedded). NOT changed (do NOT push): main.ts, lib/model.ts, lib/odds.ts,
+vendor/makefun-board.ts, dashboard/*, README.md, h9/*, out/board.json,
+out/data.js, screenshots/2-detail.jpg, screenshots/3-filtered.jpg.
+Do NOT submit before explicit account-owner choice (Force_Last).
