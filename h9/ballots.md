@@ -3,6 +3,53 @@
 Gate (Yuko seq 9401): H9 passes only when BOTH judges each score >= 7/10
 (not just the 2-judge average).
 
+## Comps-5 REVISI H9 (Yuko seq 9960) — duels run 11 Des 2026 atas profil/board BARU @532d3a9
+
+Alasan revisi: Yua TOLAK 49/100 (seq 9957) — profil/balot H9 lama masih angka
+model lama. Profil baru: h9/profile-hana-c5.md (ditulis ulang: model
++quad+nameSub, LOO 3,30x/WF 2,94x/MAX 2,55x, odds w=0,6 blind 0,8405/WF 0,7602,
+farm 194/4/0, top EV Veda $21,62M, median ~$1,88M, perbandingan Aura).
+Lawan SAMA (h9/opponent-lead.md / h9/opponent-top.md, tidak berubah). Metode
+sama: 2 juri, anonim, urutan dibalik J2, 10 kriteria. Juri sama: J1 CrowLLM
+nemotron-3.5-super-vl:free, J2 coarena gemini-3-8-flash.
+
+### vs Lead #2.202 (mumun110795/token-radar-20261127 @ 969148bb)
+
+- Judge 1 (A=Hana, B=Lead): Hana **9.5/10**. Criteria 1–9 all Hana,
+  criterion 10 tie (0.5/0.5). Jumlah per-kriteria = TOTAL line (A 9,5/B 0,5).
+  (Baris K2 balot J1 ada glitch streaming kecil — skornya jelas A:1/B:0,
+  semua 10 kriteria hadir, TOTAL cocok.) Raw ballot: j1-vs-lead-c5r2.txt.
+- Judge 2 (A=Lead, B=Hana, order reversed): Hana **9.5/10** (B=9.5).
+  Criteria 1–9 all Hana, criterion 10 tie (0.5/0.5). Jumlah per-kriteria =
+  TOTAL line (A 0,5/B 9,5). Raw ballot: j2-vs-lead-c5r2.txt.
+- Average: **9.5/10**. Both judges >= 7/10: PASS.
+
+### vs top 1–3 pattern (golden-sparrow-18-2329 964,424 + Aura v1.1 winner patterns)
+
+- Judge 1 (A=Hana, B=top): Hana **8.5/10** by per-criterion sum
+  (criteria 1, 4, 10 tie; criteria 2, 3, 5, 6, 7, 8, 9 Hana).
+  Jumlah per-kriteria = TOTAL line (A 8,5/B 1,5). NOTE: balot ini butuh
+  3 percobaan — percobaan 1–2 output terpotong (tidak disimpan sebagai
+  balot; mentah di /tmp/h9-judge/out-j1-top.txt + out-j1-top-try2.txt).
+  Percobaan 3 lengkap 10 baris + TOTAL. CATATAN: file balot mengandung teks
+  penalaran juri yang bocor sebelum baris balot; penalaran itu menghitung
+  total 8,0 dengan K2=0,5 — BERTENTANGAN dengan baris balot (K2=1,
+  TOTAL 8,5). Yang berlaku: jumlah per-kriteria baris balot = 8,5
+  (konvensi yang sama: per-criterion sum governs). Raw ballot:
+  j1-vs-top-c5r2.txt.
+- Judge 2 (A=top, B=Hana, order reversed): Hana **9.0/10** (B=9.0).
+  Criteria 1, 10 tie; criteria 2–9 Hana. Jumlah per-kriteria = TOTAL line
+  (A 1/B 9). Raw ballot: j2-vs-top-c5r2.txt.
+- Average: **8.75/10**. Both judges >= 7/10: PASS.
+
+### H9 verdict — Comps-5 revisi H9
+
+**H9 LOLOS**: all four duels >= 7/10 in both judges (Lead 9,5/9,5;
+top 8,5/9,0). Per-criterion detail is in the raw ballot files
+(j1-vs-lead-c5r2.txt, j2-vs-lead-c5r2.txt, j1-vs-top-c5r2.txt,
+j2-vs-top-c5r2.txt). Balot lama h9/*-c5.txt SUDAH BASI (angka model lama)
+— seksi Comps-5 di bawah hanya riwayat.
+
 ## Comps-5 (Hana) — duels run 10 Dec 2026
 
 Judge 1: CrowLLM nemotron-3.5-super-vl:free (provider `custom` — the

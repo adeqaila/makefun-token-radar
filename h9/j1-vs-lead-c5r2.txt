@@ -1,0 +1,12 @@
+1. A: 1 — B: 0 — A covers all six areas (board, value model, odds, farm verdicts, dashboard, integrity), while B reports no odds metrics (AUC/Brier) and no integrity strip.
+2. A: 1 — B: 0 — A matches 198 rows, 2. A: 1 — B: 0 — A states 198 rows, a 758-row ledger, 40/40 watchlist, strictly decreasing EV, 0 nulls, and zero rows over $100M, while B has 234 rows and 8 rows over $100M.
+3. A: 1 — B: 0 — A reports blind AUC 0.841 / Brier 0.202 with SD/min/max over 10 reps plus per-fold walk-forward numbers, while B reports no AUC, Brier, or walk-forward figures at all.
+4. A: 1 — B: 0 — A provides LOO median miss, per-term ablation on both held-out tests, and exactly 3 peer comps per row, while B has no per-term ablation and no per-row peer list.
+5. A: 1 — B: 0 — A states costed gross, gas plus T-bill carry, net per active hour, explicit thresholds, and 9 priced steps per row, while B's verdicts are uncosted with no gas, carry, or priced steps.
+6. A: 1 — B: 0 — A's dashboard includes an integrity strip with ledger, placebo/shuffled check, and size-curve slope, while B explicitly has no integrity strip and no placebo check.
+7. A: 1 — B: 0 — A gives a P25–P75 band and P5–P95 rank range for every row, while B provides neither per-row range.
+8. A: 1 — B: 0 — A documents hash-verified frozen splits, seeds, per-fold numbers, ablation tables, and byte-identical reruns, while B reports none of these reproducibility artifacts.
+9. A: 1 — B: 0 — A lists multiple panels, three screenshots, live filters, and four deep-link patterns, while B mentions panels and screenshots but no live filters or deep links.
+10. A: 0.5 — B: 0.5 — Both profiles state a 758-row ledger and a 40/40 watchlist.
+
+TOTAL: A: 9.5 — B: 0.5 / 10

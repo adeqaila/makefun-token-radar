@@ -1,0 +1,12 @@
+1. A: 0.5 — B: 0.5 — Both candidates address all six required functional areas in their profiles.
+2. A: 0 — B: 1 — Candidate B provides exact EV numbers, verifies strictly decreasing EV ranking, and validates bounds for both EV and value-if-launches, whereas Candidate A uses approximate figures and ranks by implied value.
+3. A: 0 — B: 1 — Candidate B reports exact blind AUC and Brier metrics with SD/min/max across 10 reps along with per-fold walk-forward figures, while Candidate A only offers rough target classes.
+4. A: 0 — B: 1 — Candidate B provides exact leave-one-out median miss, full per-term ablation on both held-out tests, and exactly 3 peer comps per row, whereas Candidate A lacks numerical ablation data and exact comp counts.
+5. A: 0 — B: 1 — Candidate B explicitly models T-bill carry (4%/yr), 2.42 active hours, exact dollar-per-hour thresholds, and 9 priced steps per row, while Candidate A omits T-bill carry and specific thresholds.
+6. A: 0 — B: 1 — Candidate B explicitly includes the ledger, placebo check, and size-curve slope (0.49) in its integrity strip, whereas Candidate A omits the placebo check and slope value.
+7. A: 0 — B: 1 — Candidate B provides both the bootstrapped P25
+–P75 band and P5–P95 rank range per row, whereas Candidate A omits the P5–P95 rank range.
+8. A: 0 — B: 1 — Candidate B includes hash-verified frozen splits, exact seeds, per-fold figures, full ablation tables, and byte-identical rerun confirmation, whereas Candidate A provides none of these verification details.
+9. A: 0 — B: 1 — Candidate B specifies complete panels, screenshots, interactive live filters, and URL deep links, whereas Candidate A lacks live filters and deep links.
+10. A: 0.5 — B: 0.5 — Both candidates explicitly document the identical 758-row ledger breakdown and complete 40/40 watchlist coverage.
+TOTAL: A: 1 — B: 9 / 10

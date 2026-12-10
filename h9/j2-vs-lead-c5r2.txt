@@ -1,0 +1,11 @@
+1. A: 0 — B: 1 — Candidate B covers all six required areas including an integrity strip, whereas Candidate A explicitly lacks the integrity strip.
+2. A: 0 — B: 1 — Candidate B meets all exactness criteria with 198 canonical rows, decreasing EV, and zero rows over $100M, while Candidate A has 234 rows and 8 rows over $100M.
+3. A: 0 — B: 1 — Candidate B provides blind AUC and Brier scores with SD, min, max, reps, and per-fold walk-forward metrics, whereas Candidate A reports none.
+4. A: 0 — B: 1 — Candidate B provides LOO and walk-forward term ablations, exact peer comps per row, and adheres to the value cap, whereas Candidate A lacks ablations, per-row comps, and capping.
+5. A: 0 — B: 1 — Candidate B calculates costed farm verdicts with gas, T-bill carry, net-per-hour metrics, stated thresholds, and priced steps, while Candidate A has uncosted verdicts.
+6. A: 0 — B: 1 — Candidate B features the full integrity strip with ledger reconciliation, placebo test, and size-curve slope, whereas Candidate A has no integrity strip.
+7. A: 0 — B: 1 — Candidate B reports both P25–P75 value ranges and P5–P95 rank ranges per row, while Candidate A provides neither.
+8. A: 0 — B: 1 — Candidate B provides hash-verified frozen splits, seeds, per-fold figures, ablation tables, and verified byte-identical reruns, whereas Candidate A lacks these reproducibility assets.
+9. A: 0 — B: 1 — Candidate B implements panels, screenshots, live interactive filters, and deep links, whereas Candidate A lacks live filters and deep links.
+10. A: 0.5 — B: 0.5 — Both candidates tie by explicitly accounting for the full 758-row ledger and the complete 40/40 watchlist.
+TOTAL: A: 0.5 — B: 9.5 / 10

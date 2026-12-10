@@ -1,0 +1,28 @@
+o extra text of any kind."
+
+The reasons are part of the lines, that's fine. Each reason one sentence. Let me keep them as single sentences.
+
+Let me make sure line format: "1. A: 0.5 — B: 0.5 — Both profiles state coverage of board, value model, odds, farm verdicts, dashboard, and integrity/evidence areas."
+
+That's one sentence. Good.
+
+Double-check criterion 6: Does A's profile actually state a placebo/shuffled check? The dashboard section says "integrity strip (ledger, placebo, size-curve slope 0.49)". Yes, placebo is mentioned. B's dashboard: "integrity strip" mentioned but contents not specified; evidence tables visible include ablation, per-fold, ledger — no placebo, no size-curve slope. So A: 1, B: 0. Good.
+
+Criterion 8: A: hash-verified frozen splits ✓ (sha256...), seeds ✓, per-fold numbers ✓, ablation tables ✓, byte-identical reruns ✓. B: none. A: 1, B: 0.
+
+Criterion 9: deep links — A has #wl=1, #farm=1, #view=model, #p=<slug>. B none. Live filters — A yes, B no (only screenshots). Panels both yes, screenshots both yes (3 each). A: 1, B: 0.
+
+Totals: A = 0.5+0.5+1+0.5+1+1+1+1+1+0.5 = 8. B = 2. Sum = 10. ✓
+
+Now write exactly 11 lines, no markdown formatting issues — plain text.
+1. A: 0.5 — B: 0.5 — Both profiles state they cover board, value model, odds, farm verdicts, dashboard, and integrity/evidence areas.
+2. A: 1 — B: 0 — A states exact board figures (198 rows, ledger 758, watchlist 40/40, strictly decreasing EV, 0 nulls, 0 rows over $100M) while B gives only approximate/~ figures.
+3. A: 1 — B: 0 — A reports blind AUC/Brier with SD, min/max, and 10 reps plus per-fold walk-forward AUC numbers, whereas B gives only class-level ~0.85/~0.80 with no SD, range, reps, or per-fold breakdown.
+4. A: 0.5 — B: 0.5 — A states LOO median miss 3.30x with per-term ablation on both held-out tests, 3 comps per row, and value-cap claims; B states a two-held-out-tested fitted term with ~2x LOO median miss, nearest-comps peer evidence, and a cap, so both cover the criterion's stated elements with A more precise.
+5. A: 1 — B: 0 — A specifies gas plus T-bill carry with a $25/h net-per-active-hour threshold and priced steps per row, while B uses monthly cost rather than T-bill carry.
+6. A: 1 — B: 0 — A explicitly lists ledger, placebo/shuffled check, and size-curve slope 0.49 in its integrity strip, while B's integrity strip contents are unspecified beyond generic evidence tables.
+7. A: 1 — B: 0 — A provides both P25–P75 bands and P5–P95 rank ranges per row, while B provides only P25–P75 bands.
+8. A: 1 — B: 0 — A specifies hash-verified frozen splits, seeds, per-fold numbers, ablation tables, and byte-identical reruns, while B states none of these reproducibility elements.
+9. A: 1 — B: 0 — A states live filters (text, category, verdict, watchlist-only, FARM/THIN-only) and deep links (#wl=1, #farm=1, #view=model, #p=<slug>) alongside panels and screenshots, while B states only panels, screenshots, and in-frame evidence tables.
+10. A: 0.5 — B: 0.5 — Both profiles explicitly state a 758-row ledger (198 ranked + 416 live-token + 144 set aside) and a 40/40 watchlist.
+TOTAL: A: 8.5 — B: 1.5 / 10
