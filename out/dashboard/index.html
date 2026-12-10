@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fitted Odds Radar — Token Launch Radar</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <h1>Fitted Odds Radar</h1>
+      <p class="sub">A token launch radar: what a pre-token protocol&rsquo;s token would be worth, and whether it is worth farming. Built from the DefiLlama snapshot alone — no names hardcoded, no outside data.</p>
+    </div>
+    <div class="snap" id="snapBox" aria-label="Snapshot"></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<main>
+  <section class="formula" id="formulaBar" aria-label="Implied value formula"></section>
+
+  <section class="account" id="accountBox" aria-label="Protocol accounting"></section>
+
+  <section class="integrity" id="integrityStrip" aria-label="Integrity strip"></section>
+
+  <section class="panels" aria-label="Reading panels">
+    <article class="panel-card" id="panelFarm"></article>
+    <article class="panel-card" id="panelReading"></article>
+    <article class="panel-card" id="panelValue"></article>
+    <article class="panel-card" id="panelOdds"></article>
+    <article class="panel-card" id="panelRange"></article>
+  </section>
+
+  <nav class="viewtabs" id="viewTabs" aria-label="Views"></nav>
+
+  <section class="panel board-panel" id="boardPanel">
+    <h2>The board <span class="count" id="boardCount"></span></h2>
+    <div class="chips" id="chips" aria-label="Verdict filter"></div>
+    <div class="controls">
+      <label>Search <input id="q" type="search" placeholder="name or slug"></label>
+      <label>Category <select id="cat"><option value="">All categories</option></select></label>
+      <label>Chain <select id="chain"><option value="">All chains</option></select></label>
+      <label>Tier <select id="tier"><option value="">All tiers</option></select></label>
+      <label class="chk"><input id="watchOnly" type="checkbox"> Watchlist only</label>
+      <label class="chk"><input id="farmOnly" type="checkbox"> FARM / THIN only</label>
+      <label>Sort <select id="sort">
+        <option value="implied">Implied value (EV)</option>
+        <option value="launch">If it launches</option>
+        <option value="odds">Token odds</option>
+        <option value="net">Net per hour</option>
+        <option value="tvl">TVL</option>
+      </select></label>
+      <span class="spacer"></span>
+      <button id="expCsv" type="button">Export CSV</button>
+      <button id="expJson" type="button">Export JSON</button>
+      <button id="resetBtn" type="button">Reset</button>
+    </div>
+    <div class="sliders">
+      <label>Drop-share <span class="slider-val" id="dropShareVal">7.5%</span><input id="dropShare" type="range" min="1" max="20" step="0.5" value="7.5"></label>
+      <label>Horizon <span class="slider-val" id="horizonVal">per-row</span><input id="horizon" type="range" min="0" max="180" step="1" value="0"></label>
+      <span class="slider-note" id="recomputeNote">Deposited assumptions: drop-share 7.5%, each row&rsquo;s own hold days. Move a slider to recompute net/h and verdicts live.</span>
+    </div>
+    <div class="pager pager-top">
+      <button id="prevBtnTop" type="button">&larr; Previous</button>
+      <span id="pageInfoTop"></span>
+      <button id="nextBtnTop" type="button">Next &rarr;</button>
+    </div>
+    <div class="table-wrap">
+      <table class="board" id="boardTable">
+        <thead><tr>
+          <th>#</th><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th>
+          <th>If it launches</th><th>Implied value</th><th>P25&ndash;P75</th><th>Token odds</th><th># &middot; Range</th>
+          <th>Farm</th><th>Net/h</th><th title="Every board row passed the rankable gate: no token, not a wrapped, staked or bridged product of an already-trading token.">Status</th>
+        </tr></thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <button id="prevBtn" type="button">&larr; Previous</button>
+      <span id="pageInfo"></span>
+      <button id="nextBtn" type="button">Next &rarr;</button>
+    </div>
+    <p class="note" id="boardNote"></p>
+  </section>
+
+  <section class="panel view-panel" id="viewPanel" style="display:none">
+    <div id="viewContent"></div>
+  </section>
+
+  <section class="panel" id="detailPanel">
+    <h2>Protocol detail &middot; model breakdown, three peer comps &amp; the nine-step farm plan</h2>
+    <div id="detail">Select a row above to see its model breakdown, peers and farm plan.</div>
+  </section>
+</main>
+
+<footer>
+  <p>Snapshot as of <span id="asOf"></span> &middot; floor $50M &middot; 758 protocols &middot; board 198 rows. Implied value (EV) = value-if-launches &times; P(token); the odds are the fitted chance the protocol ever records a token. The implied value is the entry&rsquo;s own claim from the snapshot&rsquo;s figures, never make.fun&rsquo;s. A protocol is said to record no token, never that it has none.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
