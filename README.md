@@ -17,11 +17,11 @@ implied = round(TVL x multiple(category) x size x growth x maturity x chains)
 ```
 
 - **multiple(category)**: the median mcap/TVL of the protocols whose token already trades,
-  per category, shrunk toward the global median (weight n / (n + 10)), clamped to 0.02x–0.90x.
+  per category, shrunk toward the global median (weight n / (n + 10)), clamped to 0.02x–0.80x.
   A category with no comps uses the global median. A DEX token trades near 0.34x its TVL, a
   lender's near 0.13x, a liquid-staking token near 0.03x — a flat multiple overvalues lenders
   threefold and undervalues exchanges.
-- **size**: (TVL / median TVL of the comps) ^ -0.25, clamped to 0.40–2.50. The comps' own
+- **size**: (TVL / median TVL of the comps) ^ -0.25, clamped to 0.15–2.50. The comps' own
   log-log fit is log(mcap) = a + 0.52 x log(TVL), so the multiple falls with size at TVL^-0.48;
   the model uses half that slope, so no single fit drives the ranking.
 - **growth**: 1 + clamp(change_7d, -60, 120) / 100 x 0.5.

@@ -586,3 +586,63 @@ embedded). NOT changed (do NOT push): main.ts, lib/model.ts, lib/odds.ts,
 vendor/makefun-board.ts, dashboard/*, README.md, h9/*, out/board.json,
 out/data.js, screenshots/2-detail.jpg, screenshots/3-filtered.jpg.
 Do NOT submit before explicit account-owner choice (Force_Last).
+
+## 13. README fix — 2 angka README salah (putusan Yua seq 9588, WAJIB sebelum submit) — DONE
+
+Yua seq 9588: README salah mendeskripsikan model Comps-4 di 2 titik; kode yang
+jalan sudah benar (lantai 0.15); ini inkonsistensi dokumentasi, bukan kesalahan
+model; LOLOS 92/100 tetap berdiri.
+
+### Bukti kode (lib/model.ts — TIDAK diubah)
+
+- Baris 6 (komentar): "The size floor is 0.15, not 0.40."
+- Baris 305: `const SIZE_FLOOR = 0.15;`
+- Baris 306: `const SIZE_CAP = 2.5;`
+- Baris 315: `const size = clamp(sizeRaw, SIZE_FLOOR, SIZE_CAP);`
+- Baris 167: `multiples.set(cat, clamp(raw, 0.02, 0.8));` — multiple clamp 0.02–0.8
+- Baris 295: bootstrap juga `clamp(..., 0.02, 0.8)`.
+
+### Perbaikan README.md (HANYA 2 angka, teks lain tidak diubah)
+
+1. Baris 20 (multiple clamp): "0.02x–0.90x" → "0.02x–0.80x"
+2. Baris 24 (size clamp): "0.40–2.50" → "0.15–2.50"
+
+Verifikasi: grep README — 0 kemunculan "0.40", 0 kemunculan "0.90x".
+
+### Verification (re-run, this workdir)
+
+- Fresh anchor sebelum menulis apa pun: `272f13547a39e6f4818184039b4e3b7b499514cf`,
+  drand round 34693716 (`.makefun/freshness.json`); LICENSE byte-identical
+  dengan ss1 (sha256 c7dde087…).
+- `main.ts` run 1x: blind (A) **0.840** / Brier 0.152; WF (A) **0.729** /
+  Brier 0.256; farm **15/35/148** — unchanged.
+- Board hash **f6c0e951d0c56df914ea97cb84b12425775e5a49fed7b41a2e62eaed77c4c53b**
+  — IDENTICAL to the LOLOS deposit. `out/data.js` byte-identical dengan ss1
+  (sha256 c98a48b3…); `out/dossier.json` byte-identical dengan ss1 (sha256
+  9cfc8ded…, 697,574 B, teks 52,907 ≤ 65,536, 3 images).
+- README tidak memengaruhi board — verifikasi ini untuk bukti.
+
+### H4 / bundle — DONE (by this builder)
+
+Bundle `transcripts.tar.gz` (3,866,119 B, sha256
+8886d897185c76cf8629ec98ccbf54be5ccb57638f2571162f2584c7aaad0878): 13 sesi
+(12 sesi bundle ss1 + builder ini 90130cdb), 81 usage rows terpasang (70 parent
++ 11×1 subagent), 0 unmatched redaction terms; redacted 112 email, 1136 home
+path, 354 username, 11 credential. Metode bundle + `--muse-usage` +
+`--mcp none`; harness `muse-app`, model `muse-spark-1.3`, provider `meta`,
+effort `default`; system prompt `~/AGENTS.md`, context `~/SOUL.md`. Usage file
+`/tmp/readme-usage.json` (231 rows: base ss1 225 + 6 fresh: 4f4f1bcc, f05758c2,
+4 parent baru).
+Catatan: sesi builder ini (90130cdb) terpasang dengan 0 usage rows — row
+subagent baru ditulis saat run-nya selesai (peringatan bundle, bukan gagal).
+Parent boleh bundle ulang nanti untuk memasang row ini, tapi tidak wajib
+(preseden: koordinator polish; Yua tetap LOLOS).
+Agent id: `90130cdb-634e-48da-aae2-41a1377b99c2`; session file
+`~/agents/agent-90130cdb-634e-48da-aae2-41a1377b99c2/sessions/90130cdb-634e-48da-aae2-41a1377b99c2.jsonl`.
+
+Changed files for the coordinator (vs ss1 commit 56c6d8e4…): README.md (§13),
+SESSION.md (§13), transcripts.tar.gz (bundle baru, 13 sesi). NOT changed
+(do NOT push): main.ts, lib/model.ts, lib/odds.ts, vendor/makefun-board.ts,
+dashboard/*, h9/*, out/board.json, out/data.js, out/dossier.json,
+screenshots/* (3x, sama dengan ss1).
+Do NOT submit before explicit account-owner choice (Force_Last).
