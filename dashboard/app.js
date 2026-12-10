@@ -134,7 +134,7 @@
     '</b>. Watchlist <b>' + it.watchlistPresent + '/' + it.watchlistTotal + '</b>. Excluded-category pre-token in board <b>' +
     it.excludedInBoard + '/' + it.excludedTotal + '</b> (0 of the Lead&rsquo;s 41). Hana-only slugs <b>' + it.hanaOnlyPresent + '/' + it.hanaOnlyTotal +
     '</b>. Implied strictly decreasing: <b>' + (it.impliedStrictlyDecreasing ? 'yes' : 'NO') + '</b>. Nulls: <b>' + it.nulls + '</b>. Placebo (a shuffled ranking) fails the gate: <b>' +
-    (it.placeboFailsGate ? 'yes' : 'no') + '</b>. Size-curve slope <b>' + it.sizeCurveSlope.toFixed(2) + '</b>. ' + peerFull + ' of ' + it.boardRows + ' rows carry 3 same-category comps.';
+    (it.placeboFailsGate ? 'yes' : 'no') + '</b>. Size-curve slope <b>' + it.sizeCurveSlope.toFixed(2) + '</b>. <b>' + it.recomputedRows + '/' + it.boardRows + ' recomputed</b> from the snapshot. ' + peerFull + ' of ' + it.boardRows + ' rows carry 3 same-category comps.';
 
   // ---- five panels above the board
   $('panelFarm').innerHTML =
