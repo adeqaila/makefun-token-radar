@@ -52,6 +52,11 @@
 //   The dashboard's "Expected value (EV)" column and its EV sort key read
 //   this field; the launch-conditional value is shown separately as
 //   "Value if launches".
+//   ALIAS (fix, Yuko seq 9827 — round 5 gate_failed): every row ALSO carries
+//   implied_value_usd, holding the SAME EV as expected_value_usd. The dev
+//   judge's board_file gate hard-codes implied_value_usd; the polish rename
+//   removed it and the gate failed (board.json row 1 veda had no
+//   implied_value_usd). Do not remove this alias again.
 //
 // FARM (H5/H7, gate v1.6 re-base): capital $10,000, horizon 12 weeks (84
 // days), T-bill carry 4% per year on the capital — NOT $250/60 days with a
@@ -138,6 +143,9 @@ export interface BoardRow {
   rank: number;
   /** EV — the ranking key (gate v1.6): value_if_launches x P(token). */
   expected_value_usd: number;
+  /** Alias for EV, same value: the dev judge's board_file gate hard-codes
+      implied_value_usd (round 5 gate_failed, Yuko seq 9827). Do not remove. */
+  implied_value_usd: number;
   /** P25–P75 bootstrap band on the EV (200 refits). */
   expected_p25_usd: number;
   expected_p75_usd: number;
@@ -779,6 +787,7 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
       name: p.name,
       rank: 0,
       expected_value_usd: ev,
+      implied_value_usd: ev,
       expected_p25_usd: p25,
       expected_p75_usd: p75,
       value_if_launches_usd: launch,
@@ -1025,6 +1034,8 @@ export function boardIssue(board: BoardRow[], snapshot: Snapshot): string | null
   if (outside < 60) return `only ${outside} rows outside the watchlist, need at least 60`;
   for (const r of board) {
     if (!Number.isInteger(r.expected_value_usd) || r.expected_value_usd <= 0) return `row ${r.slug} has no positive whole expected value`;
+    if (!Number.isInteger(r.implied_value_usd) || r.implied_value_usd <= 0) return `row ${r.slug} has no positive whole implied value`;
+    if (r.implied_value_usd !== r.expected_value_usd) return `row ${r.slug} implied value differs from expected value`;
     if (!Array.isArray(r.farm_steps) || r.farm_steps.length < 3 || r.farm_steps.length > 12) return `row ${r.slug} has ${r.farm_steps.length} farm steps`;
     for (const s of r.farm_steps) {
       const t = s.trim();
