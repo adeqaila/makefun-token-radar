@@ -1,0 +1,11 @@
+1. A: 0 - B: 1 - Candidate B mencakup seluruh komponen termasuk bukti integritas, sedangkan Candidate A tidak memiliki strip integritas.
+2. A: 0 - B: 1 - Candidate B memenuhi seluruh target angka eksak kanonikal, sedangkan Candidate A memiliki 234 baris dan 8 baris bernilai di atas seratus juta dolar.
+3. A: 0 - B: 1 - Candidate B menyertakan metrik blind dan walk-forward lengkap beserta variasinya, sedangkan Candidate A sama sekali tidak melaporkannya.
+4. A: 0 - B: 1 - Candidate B menyajikan ablasi dua pengujian held-out dan tiga pembanding per baris, sedangkan Candidate A tidak memilikinya.
+5. A: 0 - B: 1 - Candidate B menerapkan kalkulasi biaya gas dan carry dengan ambang batas tarif per jam, sedangkan Candidate A tidak memperhitungkan biaya tersebut.
+6. A: 0 - B: 1 - Candidate B memiliki strip integritas lengkap, sedangkan Candidate A secara eksplisit tidak memilikinya.
+7. A: 0 - B: 1 - Candidate B menyajikan rentang nilai P25-P75 serta rentang peringkat P5-P95 per baris, sedangkan Candidate A tidak menyediakannya.
+8. A: 0 - B: 1 - Candidate B mendokumentasikan pembagian data terverifikasi dan replikasi identik, sedangkan Candidate A tidak menyertakan bukti tersebut.
+9. A: 0 - B: 1 - Candidate B memiliki filter dinamis dan tautan mendalam pada dasbor, sedangkan Candidate A tidak menyediakannya.
+10. A: 0.5 - B: 0.5 - Kedua kandidat sama-sama menyatakan angka pembukuan 758 dan daftar pantau 40/40 secara eksplisit.
+TOTAL: A: 0.5 - B: 9.5 / 10

@@ -1,0 +1,21 @@
+t tests, 3 comps per row, value-cap claim."
+
+A: LOO median miss 3.30x (exact) ✓; per-term ablation on both tests with exact deltas ✓; exactly 3 comps per row (594 total) ✓; value-cap claim ✗ (uses ridge λ=8, no cap).
+B: LOO median miss ~2x (estimate) ✗/partial; per-term ablation (2 held-out tests per term) claimed ✓ (claimed, no numbers); 3 comps per row — "nearest comps" count unspecified ✗; value-cap claim ✓.
+
+A nails 3 of 4 with hard numbers; B nails 2 of 4 but one is a claim without numbers and one is an estimate. A also explicitly rejects extra terms via ablation, showing rigor. B's value-cap is a feature A lacks, but A's ridge regularization serves the same anti-pinning purpose and is evidenced.
+
+I'm fairly confident A:1, B:0 here, since the criterion's bulk (LOO miss, ablation both tests, comps per row) is evidenced exactly only in A. But one could argue B's cap claim balances A's missing cap, making it 0.5/0.5. Hmm.
+
+The criterion seems designed to favor the detailed profile: exact LOO median miss, ablation on BOTH tests (B claims but without evidence), exact 3 comps/row. The "value-cap claim" is the only element unique to B. Overall A's evidence is far stronger. I'll go A:
+1. A: 0.5 — B: 0.5 — Both profiles cover board, value model, odds, farm verdicts, dashboard, and integrity/evidence, though A does so with exact figures while B uses class-level estimates.
+2. A: 1 — B: 0 — A supplies exact board numbers (198 rows, ledger 758, watchlist 40/40, strictly decreasing EV, 0 nulls, 0 rows >$100M) whereas B offers only estimates (~$80–95M top, ~$4–5M median).
+3. A: 1 — B: 0 — A reports blind AUC 0.844/Brier 0.159/SD 0.017/min 0.818/max 0.873 across 10 reps plus per-fold WF AUCs (0.746/0.733/0.787), while B gives only ~0.85/~0.80 class claims with no SD, min/max, reps, or per-fold breakdown.
+4. A: 1 — B: 0 — A gives an exact LOO median miss (3.30x), per-term ablation on both held-out tests, and exactly 3 comps per row, while B estimates ~2x LOO, claims ablation without numbers, and matches only on the value-cap claim.
+5. A: 1 — B: 0 — A costs farms with gas plus 4%/yr T-bill carry at a $25/h net-per-active-hour threshold with 9 priced steps per row, whereas B uses gas plus monthly cost, a ~$10/h class threshold, and no T-bill carry.
+6. A: 1 — B: 0 — A's integrity strip shows ledger, placebo/shuffled check, and size-curve slope 0.49, while B shows ledger and evidence tables but no placebo or slope figure.
+7. A: 1 — B: 0 — A provides both P25–P75 and P5–P95 rank ranges per row across all 198 rows, while B provides only P25–P75 bands.
+8. A: 1 — B: 0 — A is hash-verified on frozen splits, lists seeds, per-fold numbers, ablation tables, and byte-identical re-runs, while B provides none of these reproducibility artifacts.
+9. A: 1 — B: 0 — A offers live filters, deep links (#wl=1, #farm=1, #view=model, #p=<slug), full panels, and 3 screenshots, while B has panels/screenshots but no live filters or deep links.
+10. A: 0.5 — B: 0.5 — Both state ledger 758 and watchlist 40/40.
+TOTAL: A: 9.0 — B: 1.0 / 10

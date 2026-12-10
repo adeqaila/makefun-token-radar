@@ -3,6 +3,89 @@
 Gate (Yuko seq 9401): H9 passes only when BOTH judges each score >= 7/10
 (not just the 2-judge average).
 
+## KONVENSI YANG MENGIKAT (dikunci ronde 2, Yua seq 9994 butir 3)
+
+**Per-criterion sum governs.** Skor duel = jumlah 10 baris kriteria balot
+mentah (masing-masing 0 / 0,5 / 1 per kandidat). Baris TOTAL dan teks
+penalaran juri adalah subordinat: bila TOTAL atau penalaran bertentangan
+dengan jumlah per-kriteria (mis. slip aritmetika, atau penalaran menghitung
+angka lain), yang berlaku adalah jumlah per-kriteria. Konvensi ini sudah
+dipakai sejak Comps-4 (J1 self-correction j1-vs-top-r2.txt) dan Comps-5
+(j1-vs-top-c5.txt TOTAL 7+2=9 vs jumlah 8,0; j1-vs-top-c5r2.txt penalaran
+8,0 vs jumlah balot 8,5) — ronde 2 menguncinya di sini secara eksplisit
+supaya tidak ada ambiguitas lagi.
+
+**Semua percobaan disimpan.** Setiap percobaan duel (termasuk output
+terpotong) dicatat di seksi ronde yang bersangkutan; bila artefak percobaan
+hilang, kehilangan itu dicatat jujur, bukan ditutup-tutupi.
+
+## Comps-5 REVISI RONDE 2 (Yua seq 9994) — duels run 11 Des 2026 atas profil/board BARU (ensemble odds-v8)
+
+Alasan revisi: Yua TOLAK 80/100 (seq 9994) — plafon odds (WF AUC 0,7602 /
+Brier 0,2185) + formalitas kit-check + jejak audit H9 + Gauntlet rapuh.
+Profil baru: h9/profile-hana-c5.md (ditulis ulang: value +quad+nameSub
+LOO 3,30x/WF 2,94x/MAX 2,55x, odds ensemble odds-v8-ens50 blind 0,8437 /
+Brier 0,1588, WF 0,7864 / Brier 0,1909, farm 188/5/5, top EV Veda
+$29,92M, median $1,61M, Gauntlet FARM $47,21/jam, perbandingan Aura).
+Lawan SAMA (h9/opponent-lead.md / h9/opponent-top.md, tidak berubah).
+Metode sama: 2 juri, anonim, urutan dibalik J2, 10 kriteria. Juri sama:
+J1 CrowLLM nemotron-3.5-super-vl:free, J2 coarena gemini-3-8-flash.
+
+Catatan kejujuran audit:
+- /tmp/h9-judge/ HILANG (pembersihan /tmp): output terpotong percobaan 1–2
+  J1-vs-top ronde revisi H9 (c5r2) tidak dapat dipulihkan — dicatat di
+  sini, bukan disembunyikan. Balot lengkap percobaan 3 (j1-vs-top-c5r2.txt)
+  tersimpan di repo dan tetap berlaku.
+- Duel atas FRAME tidak feasible: dasbor lawan tidak tersedia sebagai
+  artefak renderable (hanya profil teks h9/opponent-lead.md /
+  h9/opponent-top.md); duel frame akan asimetris (frame Hana vs teks
+  lawan). Frame Hana sendiri (3 screenshot) disetor dan dapat diperiksa
+  langsung oleh Yua.
+
+### vs Lead #2.202 (mumun110795/token-radar-20261127 @ 969148bb)
+
+- Judge 1 (A=Hana, B=Lead): Hana **9.5/10**. Criteria 1–9 all Hana,
+  criterion 10 tie (0.5/0.5). Jumlah per-kriteria = TOTAL line (A 9,5/B 0,5).
+  Lengkap, percobaan pertama (try1 identik byte-dengan balot final).
+  Raw ballot: j1-vs-lead-c5r3.txt (try1: j1-vs-lead-c5r3-try1.txt).
+- Judge 2 (A=Lead, B=Hana, order reversed): Hana **9.5/10** (B=9.5).
+  Criteria 1–9 all Hana, criterion 10 tie (0.5/0.5). Jumlah per-kriteria =
+  TOTAL line (A 0,5/B 9,5). Lengkap, percobaan pertama, tanpa output
+  terpotong. Raw ballot: j2-vs-lead-c5r3.txt.
+- Average: **9.5/10**. Both judges >= 7/10: PASS.
+
+### vs top 1–3 pattern (golden-sparrow-18-2329 964,424 + Aura v1.1 winner patterns)
+
+- Judge 1 (A=Hana, B=top): Hana **9.0/10** by per-criterion sum
+  (criteria 1, 10 tie; criteria 2–9 Hana). Jumlah per-kriteria = TOTAL line
+  (A 9,0/B 1,0). Balot ini butuh 3 percobaan — SEMUA disimpan:
+  try1 (j1-vs-top-c5r3-try1.txt) FRAGMEN terpotong: hanya penalaran
+  kriteria 8–10 + baris K10 + TOTAL 9,5; kriteria 1–7 tidak ada —
+  TIDAK VALID sebagai balot; try2 (j1-vs-top-c5r3-try2.txt) balot lengkap
+  9,0 (baris balot identik dengan final) tapi didahului penalaran bocor
+  yang mempertanyakan aturan split K10; try3 = balot final
+  (j1-vs-top-c5r3-try3.txt identik byte-dengan j1-vs-top-c5r3.txt),
+  10 baris + TOTAL 9,0; penalaran kriteria 4 yang bocor sebelum baris
+  balot SEPAKAT dengan baris balot (A:1/B:0) — tidak ada pertentangan
+  seperti di c5r2. Yang berlaku: try3, 9,0.
+- Judge 2 (A=top, B=Hana, order reversed): Hana **9.0/10** (B=9.0).
+  Criteria 1, 10 tie; criteria 2–9 Hana. Jumlah per-kriteria = TOTAL line
+  (A 1/B 9). Lengkap, percobaan pertama, tanpa output terpotong. (Kriteria 1
+  seri di ronde ini; di c5r2 J2 memberikannya ke Hana.) Raw ballot:
+  j2-vs-top-c5r3.txt.
+- Average: **9.0/10**. Both judges >= 7/10: PASS.
+
+### H9 verdict — Comps-5 revisi ronde 2
+
+**H9 LOLOS**: all four duels >= 7/10 in both judges (Lead 9,5/9,5;
+top 9,0/9,0). Lebih kuat dari c5r2 (top 8,5/9,0 → 9,0/9,0); balot
+terlemah kini 9,0 (dulu 8,5). Per-criterion detail is in the raw ballot
+files (j1-vs-lead-c5r3.txt, j2-vs-lead-c5r3.txt, j1-vs-top-c5r3.txt,
+j2-vs-top-c5r3.txt) plus semua file percobaan (j1-vs-lead-c5r3-try1.txt,
+j1-vs-top-c5r3-try1.txt, j1-vs-top-c5r3-try2.txt,
+j1-vs-top-c5r3-try3.txt). J1 agent 9c8eb751-5367-4333-8e10-e40f2b6d89a2;
+J2 agent 0a9140d0-f757-4d59-828b-a8403ea29455.
+
 ## Comps-5 REVISI H9 (Yuko seq 9960) — duels run 11 Des 2026 atas profil/board BARU @532d3a9
 
 Alasan revisi: Yua TOLAK 49/100 (seq 9957) — profil/balot H9 lama masih angka

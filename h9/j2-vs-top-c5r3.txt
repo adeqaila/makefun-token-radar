@@ -1,0 +1,11 @@
+1. A: 0.5 - B: 0.5 - Candidate A dan Candidate B sama-sama menyajikan komponen inti mencakup board, value model, odds, farm verdicts, dashboard, dan bukti integritas.
+2. A: 0 - B: 1 - Candidate B menyajikan angka board secara eksak untuk nilai atas dan median, sedangkan Candidate A mengandalkan angka perkiraan.
+3. A: 0 - B: 1 - Candidate B menyertakan metrik odds lengkap dengan SD, min/max, 10 repetisi, dan hasil per-fold, sedangkan Candidate A tidak memilikinya.
+4. A: 0 - B: 1 - Candidate B menyertakan data median miss LOO terperinci, tabel ablasi dua tes held-out, dan 3 comps per baris, sedangkan Candidate A tidak merinci comps dan tabel ablasi.
+5. A: 0 - B: 1 - Candidate B memperhitungkan gas ditambah T-bill carry serta ambang $25/h, sedangkan Candidate A memakai biaya bulanan dan ambang $10/h.
+6. A: 0 - B: 1 - Candidate B secara eksplisit menyertakan ledger, placebo, dan size-curve slope pada integrity strip, sedangkan Candidate A tidak menyebutkan placebo atau slope.
+7. A: 0 - B: 1 - Candidate B menyajikan rentang P25-P75 dan rentang peringkat P5-P95 per baris, sedangkan Candidate A hanya menyediakan rentang P25-P75.
+8. A: 0 - B: 1 - Candidate B memenuhi verifikasi hash frozen splits, seed, angka per-fold, tabel ablasi, dan determinisme byte-identical, sedangkan Candidate A tidak menyediakannya.
+9. A: 0 - B: 1 - Candidate B merinci filter langsung dan deep link pada dashboard di samping panel dan tangkapan layar, sedangkan Candidate A tidak menyediakannya.
+10. A: 0.5 - B: 0.5 - Candidate A dan Candidate B sama-sama menyatakan ledger 758 dan watchlist 40/40 secara eksplisit.
+TOTAL: A: 1 - B: 9 / 10

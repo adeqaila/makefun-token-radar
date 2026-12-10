@@ -1,0 +1,11 @@
+39e8efe...a4e, Yuri seq 9348), seeds (20261210–20261219, 10 reps), per-fold numbers (WF folds 2024/2025/2025+; value per-fold F1/F2/F3), ablation tables (odds per-term AND value-model LOO+WF), byte-identical re-run (2 runs byte-identical). → all ✓. Full.
+B: none of these specifics (no hash, no seeds, no per-fold numbers beyond class, no ablation tables with numbers, no byte-identical claim). → A:1, B:0.
+
+Criterion 9: Dashboard: live filters + deep links + panels + screenshots.
+A: live filters (text search, category dropdown, farm-verdict dropdown, watchlist-only checkbox, FARM/THIN-only checkbox, sort by EV/if-launches/odds/net-per-hour/TVL), deep links (#wl=1, #farm=1, #view=model, #p=<slug>), panels (board + detail + model panel + integrity strip + ablation tables + farm sensitivity + Aura comparison strip), screenshots (3, incl 3-filtered.jpg). → full match.
+B: board + detail + model panel + integrity strip + screenshots (3), evidence tables visible in frame (ablation, per-fold, ledger). No mention of live filters, no deep links, no filtered screenshot. → A:1, B:0.
+
+Criterion 10: Ledger 758 + watchlist 40/40 stated.
+A: ledger 198 + 416 + 144 = 758 stated; watchlist 40/40 stated.
+10. A: 0.5 — B: 0.5 — Both state ledger 198 + 416 + 144 = 758 and watchlist 40/40 identically, so neither candidate has an edge.
+TOTAL: A: 9.5 — B: 0.5 / 10
