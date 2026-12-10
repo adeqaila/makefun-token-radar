@@ -27,6 +27,32 @@
 // Yua v1.6). Ledger 758/758 accounted; live-token / wrapped / staked / bridged
 // / below-floor protocols are NEVER ranked.
 //
+// FIELD NAMING (polish, Yua seq 9747 — label fix, numbers unchanged):
+//   Every "expected_*" field on a board row is an EXPECTED VALUE (EV), the
+//   probability-weighted value of the token outcome.
+//   The row's three value fields are:
+//     value_if_launches_usd — the fitted size curve's prediction: what the
+//       token would be worth IF it launches (the launch-conditional value).
+//     expected_value_usd — EV = value_if_launches_usd x P(token), where
+//       P(token) is the odds-v7-blend chance the protocol ever records a
+//       token. This is the board's ranking key (H2, gate v1.6) and the
+//       number the dashboard sorts and displays as "Expected value (EV)".
+//     expected_p25_usd / expected_p75_usd — the EV band: the P25–P75 of the
+//       200 deterministic bootstrap refits of the size curve, propagated
+//       through the same EV formula (value x odds), so the band brackets
+//       the point EV the way the launch-value band brackets the launch
+//       value.
+//   Before this polish the EV field carried a label that read as a
+//   launch-conditional value; it always held EV. The label was renamed to
+//   "expected_value_usd" (and the band to "expected_p25_usd" /
+//   "expected_p75_usd") so the label states what the number is. The rename
+//   is label-only: no board number, no dossier number, and no model
+//   coefficient changed; the re-run after the rename reproduces the same
+//   board (198 rows, same EV top Veda $22,451,092).
+//   The dashboard's "Expected value (EV)" column and its EV sort key read
+//   this field; the launch-conditional value is shown separately as
+//   "Value if launches".
+//
 // FARM (H5/H7, gate v1.6 re-base): capital $10,000, horizon 12 weeks (84
 // days), T-bill carry 4% per year on the capital — NOT $250/60 days with a
 // 1%/month opportunity cost. Gross = EV x 7.5% (airdrop share) x
@@ -111,9 +137,10 @@ export interface BoardRow {
   name: string;
   rank: number;
   /** EV — the ranking key (gate v1.6): value_if_launches x P(token). */
-  implied_value_usd: number;
-  implied_p25_usd: number;
-  implied_p75_usd: number;
+  expected_value_usd: number;
+  /** P25–P75 bootstrap band on the EV (200 refits). */
+  expected_p25_usd: number;
+  expected_p75_usd: number;
   /** What the token would be worth IF it launches (the fitted size curve). */
   value_if_launches_usd: number;
   /** P5–P95 rank range over 200 bootstrap refits of the value model (H4). */
@@ -128,8 +155,6 @@ export interface BoardRow {
   /** The row's fitted mcap/TVL ratio (value_if_launches / TVL) — the peer-matching target. */
   multiple: number;
   odds: number;
-  /** Expected value = implied value (EV). Kept so the EV is readable under its own name. */
-  expected_value_usd: number;
   /** FARM / THIN / SKIP under the v1.6 re-base (capital $10,000, 12 weeks, T-bill 4%). */
   farm_verdict: 'FARM' | 'THIN' | 'SKIP';
   farm_net_per_hour_usd: number;
@@ -753,9 +778,9 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
       slug: p.slug,
       name: p.name,
       rank: 0,
-      implied_value_usd: ev,
-      implied_p25_usd: p25,
-      implied_p75_usd: p75,
+      expected_value_usd: ev,
+      expected_p25_usd: p25,
+      expected_p75_usd: p75,
       value_if_launches_usd: launch,
       rank_lo: boot.rankLo[i]!,
       rank_hi: boot.rankHi[i]!,
@@ -767,7 +792,6 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
       watchlist: snapshot.watchlist.includes(p.slug),
       multiple: fittedRatio,
       odds,
-      expected_value_usd: ev,
       farm_verdict: farm.verdict,
       farm_net_per_hour_usd: farm.netPerHour,
       farm_cost_usd: farm.cost,
@@ -785,7 +809,7 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
     row.farm_steps = farmSteps(p, row);
     return row;
   });
-  rows.sort((a, b) => b.implied_value_usd - a.implied_value_usd || b.value_if_launches_usd - a.value_if_launches_usd || a.slug.localeCompare(b.slug));
+  rows.sort((a, b) => b.expected_value_usd - a.expected_value_usd || b.value_if_launches_usd - a.value_if_launches_usd || a.slug.localeCompare(b.slug));
   rows.forEach((r, i) => (r.rank = i + 1));
   // the rank range is the P5–P95 over 200 refits, widened to contain the
   // deposited rank (as the value band is widened to contain the point estimate)
@@ -829,7 +853,7 @@ export interface IntegrityStrip {
   excludedTotal: number;
   hanaOnlyPresent: number;
   hanaOnlyTotal: number;
-  impliedStrictlyDecreasing: boolean;
+  expectedStrictlyDecreasing: boolean;
   nulls: number;
   placeboFailsGate: boolean;
   sizeCurveSlope: number;
@@ -850,17 +874,17 @@ export function integrityStrip(
   const slugs = new Set(rows.map((r) => r.slug));
   const excludedInBoard = excludedSlugs.filter((s) => slugs.has(s)).length;
   const hanaOnlyPresent = hanaOnlySlugs.filter((s) => slugs.has(s)).length;
-  const impliedStrictlyDecreasing = rows.every((r, i) => i === 0 || rows[i - 1]!.implied_value_usd > r.implied_value_usd);
+  const expectedStrictlyDecreasing = rows.every((r, i) => i === 0 || rows[i - 1]!.expected_value_usd > r.expected_value_usd);
   const nulls = rows.reduce(
     (n, r) =>
       n +
-      [r.slug, r.name, r.implied_value_usd, r.odds, r.farm_verdict].filter((v) => v === null || v === undefined).length,
+      [r.slug, r.name, r.expected_value_usd, r.odds, r.farm_verdict].filter((v) => v === null || v === undefined).length,
     0,
   );
-  // placebo: a shuffled ranking of the same implied values must fail the gate checks
+  // placebo: a shuffled ranking of the same expected values must fail the gate checks
   // (seeded shuffle, so the check is deterministic across runs)
   const next = mulberry32(20261210);
-  const shuffled = [...rows.map((r) => r.implied_value_usd)];
+  const shuffled = [...rows.map((r) => r.expected_value_usd)];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(next() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
@@ -879,7 +903,7 @@ export function integrityStrip(
     excludedTotal: excludedSlugs.length,
     hanaOnlyPresent,
     hanaOnlyTotal: hanaOnlySlugs.length,
-    impliedStrictlyDecreasing,
+    expectedStrictlyDecreasing,
     nulls,
     placeboFailsGate: !placeboSorted,
     sizeCurveSlope: vm.slope,
@@ -991,7 +1015,7 @@ export function boardIssue(board: BoardRow[], snapshot: Snapshot): string | null
   if (ranks.size !== board.length) return 'ranks are not unique';
   for (let i = 1; i <= board.length; i++) if (!ranks.has(i)) return `rank ${i} is missing`;
   for (let i = 1; i < board.length; i++) {
-    if (board[i]!.implied_value_usd > board[i - 1]!.implied_value_usd) return `implied value rises at rank ${board[i]!.rank}`;
+    if (board[i]!.expected_value_usd > board[i - 1]!.expected_value_usd) return `expected value rises at rank ${board[i]!.rank}`;
   }
   const slugs = new Set(snapshot.protocols.map((p) => p.slug));
   for (const r of board) if (!slugs.has(r.slug)) return `row ${r.slug} is not a snapshot protocol`;
@@ -1000,7 +1024,7 @@ export function boardIssue(board: BoardRow[], snapshot: Snapshot): string | null
   const outside = board.filter((r) => !snapshot.watchlist.includes(r.slug)).length;
   if (outside < 60) return `only ${outside} rows outside the watchlist, need at least 60`;
   for (const r of board) {
-    if (!Number.isInteger(r.implied_value_usd) || r.implied_value_usd <= 0) return `row ${r.slug} has no positive whole implied value`;
+    if (!Number.isInteger(r.expected_value_usd) || r.expected_value_usd <= 0) return `row ${r.slug} has no positive whole expected value`;
     if (!Array.isArray(r.farm_steps) || r.farm_steps.length < 3 || r.farm_steps.length > 12) return `row ${r.slug} has ${r.farm_steps.length} farm steps`;
     for (const s of r.farm_steps) {
       const t = s.trim();
