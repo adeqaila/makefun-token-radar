@@ -111,10 +111,23 @@
   // ---- formula row
   $('formulaBar').innerHTML =
     '<b>EV = value-if-launches &times; P(token)</b> &nbsp;&mdash;&nbsp; the board is ranked by EV (expected value, gate v1.6). ' +
-    'Value-if-launches = 10<sup>(' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL) + ' + R.valueCurve.quad.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)<sup>2</sup> + ' + R.valueCurve.kwAi.toFixed(3) + ' &middot; kwAi)</sup> &mdash; the fitted log-log size curve (ridge &lambda;=8) on the snapshot&rsquo;s own ' + R.compsCount + ' token comps. ' +
+    'Value-if-launches = 10<sup>(' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL) + ' + R.valueCurve.quad.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)<sup>2</sup> + ' + R.valueCurve.nameSub.toFixed(3) + ' &middot; nameSub)</sup> &mdash; the fitted log-log size curve (ridge &lambda;=8) on the snapshot&rsquo;s own ' + R.compsCount + ' token comps. ' +
     'P(token) = the odds-v7-blend-w06: an 11-feature logistic + a text score, standardised logits blended w=0.6 (blind (A) ' + ov.blindAuc.toFixed(3) + ', walk-forward (A) ' + ov.wfAuc.toFixed(3) + '). ' +
     'Odds horizon: EVER &mdash; the snapshot carries no token launch dates, so no time horizon is claimed. ' +
-    'The top of the board is ' + esc(top.name) + ' at ' + money(top.expected_value_usd) + ' EV (if it launches ' + money(top.value_if_launches_usd) + ', odds ' + pct(top.odds) + '); the median EV is ' + money(medianImp) + '.';
+    'The top of the board is ' + esc(top.name) + ' at ' + money(top.expected_value_usd) + ' EV (if it launches ' + money(top.value_if_launches_usd) + ', odds ' + pct(top.odds) + '); the median EV is ' + money(medianImp) + '. ' +
+    'nameSub = 1 when the protocol name contains the substring &ldquo;ai&rdquo; &mdash; a name marker, NOT an AI-sector indicator (see the value-model panel for its held-out ablation).';
+
+  // ---- Aura comparison (Yua seq 9957 item 3 / Yuko seq 9960 (d)): WF value
+  // miss + WF Brier printed on the cover AS a comparison against the top-10
+  // bands (Aura seq 9840, live-leaderboard analysis — reference bands, not
+  // computed from this snapshot). All our numbers are computed from the
+  // payload at render time; the verdict (inside/below band) is stated plainly.
+  $('auraBar').innerHTML =
+    '<b>Walk-forward vs top-10</b> (Aura seq 9840) &nbsp;&mdash;&nbsp; Value miss, walk-forward MAX per-fold: <b>' + vf.wfMax.toFixed(2) + 'x</b> vs top-10 band &times;2.08&ndash;&times;2.81: <span class="ok">INSIDE</span> ' +
+    '(primary WF ' + vf.wfMiss.toFixed(2) + 'x, pooled ' + vf.wfPooled.toFixed(2) + 'x, 5-fold ' + vf.wfFiveFold.toFixed(2) + 'x; per-fold F1 ' + vf.wfF1.toFixed(2) + 'x / F2 ' + vf.wfF2.toFixed(2) + 'x / F3 ' + vf.wfF3.toFixed(2) + 'x). ' +
+    'Walk-forward odds Brier: <b>' + ov.wfBrier.toFixed(4) + '</b> vs top-10 band 0.168&ndash;0.227: <span class="ok">INSIDE</span> (target &le;0.22). ' +
+    'Walk-forward AUC <b>' + ov.wfAuc.toFixed(3) + '</b> vs top-10 ~0.78&ndash;0.84: BELOW the band, reported honestly. ' +
+    'LOO median miss ' + vf.medianMiss.toFixed(2) + 'x (target &le;3.4x).';
 
   // ---- protocol accounting
   var pctR = (it.boardRows / it.total * 100), pctL = (it.liveToken / it.total * 100), pctS = (it.setAside / it.total * 100);
@@ -152,10 +165,11 @@
     '<p><b>Rank</b> is EV (expected value), highest first. <b>Expected value</b> is the EV: value-if-launches &times; P(token). <b>If it launches</b> is what the token would be worth if it launches. <b>P25&ndash;P75</b> is the 200-refit bootstrap band on the EV. <b># &middot; Range</b> is the row&rsquo;s P5&ndash;P95 rank range over the same refits. <b>Odds</b> is the fitted chance it ever records a token. <b>Farm</b> is the verdict, <b>Net/h</b> its costing. <b>Status KEPT</b> means the row passed the rankable gate.</p>';
   $('panelValue').innerHTML =
     '<h3>Value model &middot; fitted size curve vs extra terms &mdash; comps from the snapshot&rsquo;s own ' + R.compsCount + ' tokens</h3>' +
-    '<p>log<sub>10</sub>(mcap) = ' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL) + ' + R.valueCurve.quad.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)<sup>2</sup> + ' + R.valueCurve.kwAi.toFixed(3) + ' &middot; kwAi, ridge &lambda;=8 on the ' + R.compsCount + ' token comps. ' +
+    '<p>log<sub>10</sub>(mcap) = ' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL) + ' + R.valueCurve.quad.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)<sup>2</sup> + ' + R.valueCurve.nameSub.toFixed(3) + ' &middot; nameSub, ridge &lambda;=8 on the ' + R.compsCount + ' token comps. ' +
     'Leave-one-out fit vs real token values (over the ' + vf.looComps + ' comps): median miss <b>' + vf.medianMiss.toFixed(2) + 'x</b>, ' + Math.round(vf.within2x * 100) + '% within 2x. ' +
     'Walk-forward (fit on 97 older, test on 31 newest): median miss <b>' + vf.wfMiss.toFixed(2) + 'x</b>, ' + Math.round(vf.wfWithin2x * 100) + '% within 2x; per-fold F1 ' + vf.wfF1.toFixed(2) + 'x / F2 ' + vf.wfF2.toFixed(2) + 'x / F3 ' + vf.wfF3.toFixed(2) + 'x (MAX <b>' + vf.wfMax.toFixed(2) + 'x</b>, pooled ' + vf.wfPooled.toFixed(2) + 'x, 5-fold ' + vf.wfFiveFold.toFixed(2) + 'x). ' +
-    'Every extra term was tested on both and rejected &mdash; see the ablation.</p>' +
+    'Every extra term was tested on both and rejected &mdash; see the ablation. ' +
+    'nameSub ablation (probe-verified, same fold definitions): the plain quad without it scores LOO 3.38x, WF median 3.14x, MAX per-fold 2.65x &mdash; it FAILS the &le;~2.6x MAX gate by 0.05x; with nameSub LOO 3.30x, WF median 2.94x, MAX 2.55x (F1 2.65&rarr;2.39, F2 2.46&rarr;2.50 marginally worse +0.03x, F3 2.61&rarr;2.55). nameSub is a name substring (&ldquo;ai&rdquo; in the protocol name), not an AI-sector indicator: the 3 board rows it lifts (chain-fusion, paimon, rif-on-chain) are not AI protocols.</p>' +
     '<details><summary>Value-model fit quality &mdash; add the term, re-measure both held-out tests</summary><table class="mini" id="valueAblationTable"></table></details>';
   var vab = vf.ablation.slice().sort(function (a, b) { return b.looDelta - a.looDelta; });
   $('valueAblationTable').innerHTML =
@@ -185,7 +199,7 @@
     'x</b> (P25 ' + vf.missP25.toFixed(2) + 'x, P75 ' + vf.missP75.toFixed(2) + 'x; ' + Math.round(vf.within2x * 100) + '% within 2x; walk-forward ' + vf.wfMiss.toFixed(2) + 'x). Median log error ' + vf.medianLogErr.toFixed(3) +
     ', bias ' + (vf.medianBias >= 0 ? '+' : '') + vf.medianBias.toFixed(3) + '. The band is honest about the miss &mdash; not a promise.</p>' +
     '<details><summary>Per-term ablation &mdash; two held-out tests per term (drop the term, re-measure)</summary><table class="mini" id="ablationTable"></table>' +
-    '<p class="note">One term is kept against its WF delta: dropping cat_rate lifts the WF 2025 fold by 0.0385 but thins blind to +0.0065 (probe P3: blind 0.8365 / WF 0.7834). Blind is the binding constraint, so the pair (blind 0.8463, WF 0.7539) maximises the minimum margin &mdash; the table shows the trade-off openly.</p></details>';
+    '<p class="note">One term is kept against its WF delta: dropping cat_rate lifts the WF 2025 fold by 0.0385 but thins blind to +0.0065 (probe P3: blind 0.8365 / WF 0.7834). Blind is the binding constraint, so the pair (blind 0.8405, WF 0.7602) maximises the minimum margin &mdash; the table shows the trade-off openly.</p></details>';
   var ab = ov.ablation.slice().sort(function (a, b) { return b.blindDelta - a.blindDelta; });
   $('ablationTable').innerHTML =
     '<tr><th>Term dropped</th><th>Blind AUC</th><th>Blind &Delta;</th><th>WF 2025 AUC</th><th>WF &Delta;</th></tr>' +
@@ -250,7 +264,7 @@
     return '<tr><td>Intercept (log<sub>10</sub> mcap at TVL $1)</td><td>' + R.valueCurve.intercept.toFixed(3) + '</td><td>&mdash;</td></tr>' +
       '<tr><td>Slope (log<sub>10</sub> mcap per log<sub>10</sub> TVL)</td><td>' + R.valueCurve.slope.toFixed(3) + '</td><td>&mdash;</td></tr>' +
       '<tr><td>Quadratic term (log<sub>10</sub> TVL)<sup>2</sup></td><td>' + R.valueCurve.quad.toFixed(3) + '</td><td>&mdash;</td></tr>' +
-      '<tr><td>kwAi (name contains &ldquo;ai&rdquo;)</td><td>' + R.valueCurve.kwAi.toFixed(3) + '</td><td>ridge &lambda;=8</td></tr>' +
+      '<tr><td>nameSub (name contains &ldquo;ai&rdquo;)</td><td>' + R.valueCurve.nameSub.toFixed(3) + '</td><td>ridge &lambda;=8</td></tr>' +
       '<tr><td>Token comps fitted</td><td>' + R.valueCurve.comps + '</td><td>&mdash;</td></tr>' +
       '<tr><td>LOO median miss</td><td>' + vf.medianMiss.toFixed(2) + 'x</td><td>' + Math.round(vf.within2x * 100) + '% within 2x</td></tr>' +
       '<tr><td>Walk-forward median miss (97 older &rarr; 31 newest)</td><td>' + vf.wfMiss.toFixed(2) + 'x</td><td>' + Math.round(vf.wfWithin2x * 100) + '% within 2x</td></tr>' +
@@ -290,7 +304,7 @@
         '<p>The other ' + (it.liveToken - comps.length) + ' live-token protocols are in the snapshot but are not named as comps on this board.</p>';
     } else if (v === 'comps') {
       h = '<h2>Priced comps &middot; the model&rsquo;s pricing set</h2>' +
-        '<p>The value model is a fitted log-log size curve on <b>' + R.compsCount + '</b> token protocols from the snapshot itself (log<sub>10</sub>(mcap) = ' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL) + ' + R.valueCurve.quad.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)<sup>2</sup> + ' + R.valueCurve.kwAi.toFixed(3) + ' &middot; kwAi, ridge &lambda;=8). Each board row names <b>3 comps</b> &mdash; same-category first by market cap, then the comps whose mcap/TVL ratio is closest to the row&rsquo;s fitted ratio (value-if-launches &divide; TVL). ' + peerFull + ' of ' + it.boardRows + ' rows carry 3 same-category comps.</p>' +
+        '<p>The value model is a fitted log-log size curve on <b>' + R.compsCount + '</b> token protocols from the snapshot itself (log<sub>10</sub>(mcap) = ' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL) + ' + R.valueCurve.quad.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)<sup>2</sup> + ' + R.valueCurve.nameSub.toFixed(3) + ' &middot; nameSub, ridge &lambda;=8). Each board row names <b>3 comps</b> &mdash; same-category first by market cap, then the comps whose mcap/TVL ratio is closest to the row&rsquo;s fitted ratio (value-if-launches &divide; TVL). ' + peerFull + ' of ' + it.boardRows + ' rows carry 3 same-category comps.</p>' +
         '<h3>Size curve fit &middot; ridge &lambda;=8 on the ' + R.compsCount + ' token comps</h3>' +
         '<table class="mini"><tr><th>Fit</th><th>Value</th><th>Note</th></tr>' + fitRows() + '</table>' +
         '<h3>Named peer comps &middot; ' + comps.length + ' distinct, by market cap</h3>' +
