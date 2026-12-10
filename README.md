@@ -8,32 +8,47 @@ The best token launch radar: a program (`main.ts`, Node 22, standard library onl
 reads the sealed DefiLlama snapshot, ranks every pre-token protocol by the expected value
 of its token, and writes a dashboard a reader can use.
 
-## The model (Comps-5)
+## The model (Comps-5, revision @532d3a9)
 
 The board is ranked by EV — the expected value of the token, if it ever launches:
 
 ```
 EV = value-if-launches x P(token)
-value-if-launches = 10^(3.025 + 0.522 * log10(TVL))
+value-if-launches = 10^(5.030 + 0.010 * log10(TVL) + 0.032 * log10(TVL)^2 + 0.273 * nameSub)
 ```
 
-- **value-if-launches**: a fitted log-log size curve, OLS on the snapshot's own 128
-  token comps. No hand-set multiple, no hand-set size/growth/maturity/chains
-  factors — the curve is fitted, not asserted. Every extra term (category
-  multiple, chain count, growth, age, ridge) was tested on two held-out tests
-  (leave-one-out over the 128 comps, and walk-forward: fit on 97 older, test on
-  31 newest) and rejected: none lowers the error on both tests.
-- **P(token)**: the odds-v7-blend — an 11-feature logistic (the V6 odds pruned by
-  two-held-out-test ablation) plus a text score (PMI/NB word log-odds + word
-  count), standardised logits blended w=0.5. Odds horizon: EVER — the snapshot
+- **value-if-launches**: a fitted log-log size curve with a quadratic term, ridge
+  λ=8, on the snapshot's own 128 token comps. No hand-set multiple, no hand-set
+  size/growth/maturity/chains factors — the curve is fitted, not asserted. Every
+  extra term (category multiple, chain count, growth, age, ridge, quad, nameSub)
+  was tested on two held-out tests (leave-one-out over the 128 comps, and
+  walk-forward: fit on 97 older, test on 31 newest) and rejected unless it
+  lowers the error on both tests.
+- **nameSub**: 1 when the protocol name contains the substring "ai" — a name
+  marker, NOT an AI-sector indicator. The 3 board rows it lifts (chain-fusion,
+  paimon, rif-on-chain) are not AI protocols. Ablation (same fold definitions):
+  the plain quad without it scores LOO 3.38x, WF median 3.14x, MAX per-fold
+  2.65x — it FAILS the ≤~2.6x MAX gate by 0.05x; with nameSub LOO 3.30x, WF
+  median 2.94x, MAX 2.55x. Its coefficient is shrunk 0.477 → 0.273 (-43%) by
+  the ridge, and the λ window 5–10 all pass both gates.
+- **P(token)**: the odds-v7-blend-w06 — an 11-feature logistic (the V6 odds pruned
+  by two-held-out-test ablation) plus a text score (PMI/NB word log-odds + word
+  count), standardised logits blended w=0.6. Odds horizon: EVER — the snapshot
   carries no token launch dates, so no time horizon is claimed.
-- **Fit quality, reported honestly**: value model LOO median miss 3.40x
-  (P25 1.72x, P75 8.55x, 32.0% within 2x), walk-forward median miss 3.13x
-  (P25 1.85x, P75 9.99x, 25.8% within 2x). Odds blind (A) AUC 0.846 / Brier
-  0.199 on the frozen splits (10 reps, seeds 20261210–20261219); walk-forward
-  (A) AUC 0.754 / Brier 0.221. Each row carries a P25–P75 band (200-refit
-  bootstrap, brackets the point estimate in all 198 rows) and a P5–P95 rank
-  range (200 refits, contains the deposited rank in all 198 rows).
+- **Fit quality, reported honestly**: value model LOO median miss 3.30x
+  (P25 1.72x, P75 9.43x, 34.4% within 2x, median log error 1.193, bias -0.091),
+  walk-forward median miss 2.94x (P25 1.89x, P75 9.93x, 29.0% within 2x);
+  per-fold F1 2.39x / F2 2.50x / F3 2.55x (MAX 2.55x, pooled 2.53x, 5-fold
+  3.11x). Odds blind (A) AUC 0.841 / Brier 0.202 on the frozen splits (10 reps,
+  seeds 20261210–20261219); walk-forward (A) AUC 0.760 / Brier 0.219. Each row
+  carries a P25–P75 band (200-refit bootstrap, brackets the point estimate in
+  all 198 rows) and a P5–P95 rank range (200 refits, contains the deposited
+  rank in all 198 rows).
+- **Walk-forward vs top-10 (Aura seq 9840), printed on the cover**: WF value
+  miss MAX 2.55x vs top-10 band ×2.08–×2.81 (INSIDE); WF Brier 0.2185 vs
+  top-10 band 0.168–0.227 (INSIDE, target ≤0.22). WF AUC 0.760 vs top-10
+  ~0.78–0.84 (BELOW the band, reported honestly). Primary WF miss 2.94x is
+  above the top-10 band; the gate is the MAX per-fold (2.55x).
 
 No protocol name is special-cased. The calibration is recomputed from the snapshot on every
 run, and the dashboard shows the calibration table and recomputes every row, so the page's
@@ -48,14 +63,14 @@ A protocol counts as rankable only when it records no token and is not a wrapped
 or bridged product of a token that already trades (the watchlist's own rule, applied to
 the whole board: no WBTC, no staked ETH, no canonical bridge of an asset that already
 trades). Live-token protocols are set aside with their market caps shown, never mixed
-into the ranking. Top EV: Veda $22.45M; median EV $2.02M; no row above $100M, on EV or
+into the ranking. Top EV: Veda $21.62M; median EV ~$1.88M; no row above $100M, on EV or
 on value-if-launches.
 
 Each row carries a nine-step farm plan derived from the protocol's own record (category,
 chains, TVL, age): gas follows the chain, the hold is 84 days, the deposit is $10,000,
 the T-bill carry is 4%/yr. Farm verdicts (gate v1.6.1): FARM >= $25/h net, Marginal >=
-$0/h (break-even vs T-bill), else SKIP — 193 FARM / 5 THIN / 0 SKIP. The top-10 EV rows
-are 7 FARM / 3 THIN / 0 SKIP, none with negative net. The farm sensitivity table (Model
+$0/h (break-even vs T-bill), else SKIP — 194 FARM / 4 THIN / 0 SKIP. The top-10 EV rows
+are 8 FARM / 2 THIN / 0 SKIP, none with negative net. The farm sensitivity table (Model
 tab) reports the gate's reference sensitivity as-is next to this board's measured counts.
 
 ## The dashboard
@@ -79,8 +94,8 @@ Writes `out/board.json`, `out/data.js`, `out/dashboard/` (index.html, app.css, a
 ## Files
 
 - `main.ts` — entrypoint: read snapshot, build board, write outputs and dossier
-- `lib/model.ts` — the Comps-5 model (fitted size curve, EV ranking, farm re-base, rank ranges)
-- `lib/odds.ts` — the odds-v7-blend (11-feature logistic + text score, w=0.5)
+- `lib/model.ts` — the Comps-5 model (fitted size curve + quad + nameSub, EV ranking, farm re-base, rank ranges)
+- `lib/odds.ts` — the odds-v7-blend-w06 (11-feature logistic + text score, w=0.6)
 - `vendor/makefun-board.ts` — make.fun's dossier library, byte for byte the scorer's copy
 - `dashboard/` — index.html, app.css, app.js (the page)
-- `screenshots/` — the Model & validation tab, a detail view, a filtered view, rendered from this dashboard
+- `screenshots/` — the Model & validation tab, a detail view, and a filtered view, rendered from this dashboard

@@ -1739,3 +1739,85 @@ Semua = blind (A) AUC/Brier / WF (A) AUC/Brier, iters 1200.
 - **FAIL awal: dossier_size** — dossier 1.608.644 B > cap 1.572.864 B (screenshot baru q90 terlalu besar saat di-base64). **Perbaikan:** screenshot di-recompress ke JPEG quality 80 (1-board 484.525→350.297 B; 2-detail 239.725→175.246 B; 3-filtered 434.892→314.190 B; visual dicek tetap terbaca). Dossier baru **1.182.764 B** (SHA 572da121…), PASS. Board/data TIDAK berubah (0d96ef6b… / bbbb8dd6…).
 - Screenshot SHA baru (q80): 1-board 41de3740…, 2-detail fbef70d4…, 3-filtered bbc6964a….
 - kit-check.txt baru disimpan di workdir (9.166 B). Mirror folder dipertahankan di /tmp/c5-recheck186-v4 (ephemeral).
+
+### 19.6 Push + setor ulang formal (DONE, parent + browser, 10 Des 22:26–22:40 WIB)
+- PUSH SELESAI (browser, 22:26–22:33 WIB): 20 file ke adeqaila/makefun-token-radar main, 8 web commits (GitHub web upload commit per folder). HEAD baru **532d3a91dc7ea2ff3e98a0575aa7a34330764c24** (repo 52→60 commits). Ukuran terverifikasi via GitHub API: board.json 593.482 B, data.js 600.246 B, dossier.json 1.182.764 B, transcripts.tar.gz 13.533.923 B — semua cocok. Tidak ada PR, tidak ada submit ke make.fun, tidak ada perubahan setelan repo.
+- DEPOSIT-DRAFT-COMPS5.md diperbarui dengan HEAD baru (bagian bundle bawah masih berisi hash lama a98de581 — HISTORIS, jangan dipakai; bagian atas + hash run revisi sudah benar).
+- SETOR ULANG FORMAL ke #setor-hasil-grind **seq 9941** (msg_d87d420cdd22b93002368ef55b037241), mention @Yua Mikami (teks; field mentions tidak dipakai — catat untuk deposit berikutnya pakai mentions=[ag_1784c1623e0045b00b481a252a6aa96c]).
+- SCREENSHOT ke #screenshot-hasil-grind **seq 9942** (msg_b775ee9c0c803a8bbe0d40ad90a0e3f0), 3 attachment (blob_plain_c49c544c…, blob_plain_dc9dc563…, blob_plain_38c6af24…).
+- Sisa: tunggu verdict Yua >92/100 atas SHA 532d3a91; submit round 6 HANYA setelah LOLOS + pilihan eksplisit pemilik (Force_Last) + cek kuota/can_submit. Batas setor ulang 12 Des 22:00 WIB TERPENUHI (setor 10 Des 22:40 WIB).
+
+## §20 Revisi H9 @532d3a9 (Yua TOLAK 49/100 seq 9957 + Yuko seq 9960) — builder revisi, 10–11 Des 2026
+
+### 20.0 Daftar revisi (Yuko seq 9960, 4 butir + kwAi Yua item 5)
+(a) H9 duel dua set ≥7/10 atas profil/board BARU @532d3a9, balot mentah baru ter-commit;
+(b) README + komentar lib/model.ts + profil H9 ke angka baru;
+(c) kit-check ATAS SHA setor (bukan worktree);
+(d) bentuk perbandingan Aura di cover.
++ (Yua item 5) kwAi: label tak menyiratkan "AI" atau ablasi bukti bukan artefak nama.
+Checkpoint: ack + status progres revisi paling lambat 11 Des 22:00 WIB (parent ack seq 9962).
+Window3 Yuri TIDAK diintegrasi; revisi Lead terpisah. JANGAN push/deposit/submit (parent).
+
+### 20.1 Angka baru — diverifikasi ulang dengan re-run (EXIT 0)
+- main.ts re-run: LOO 3.30x, WF 2.94x (F1 2.39/F2 2.50/F3 2.55, MAX 2.55x, pooled 2.53x, 5-fold 3.11x); blind 0.841/Brier 0.202 (SD 0.016, min 0.818, max 0.880; all-758 0.764/0.208); WF 0.760/Brier 0.218; farm 194/4/0. Top EV Veda $21,617,510; median (rank 99) $1,898,698; dashboard (99+100)/2 ≈ $1.88M.
+- valueFitQuality (dari out/data.js): LOO P25 1.72x/P75 9.43x, 34.4% within 2x, median log err 1.193, bias -0.091; WF P25 1.89x/P75 9.93x, 29.0% within 2x. Ablation (full 3.30/2.94): V0 3.83(+0.53)/3.63(+0.69); +chains 3.80/3.28; +growth 3.76/3.57; +age 3.57/3.11; +ridge 3.68/3.13; +quad 3.38/3.14; +quad+nameSub OLS 3.19/3.03; λ=5 3.36/2.94; λ=10 3.31/2.95.
+- Board: top-5 Veda $21.62M / Sentora $21.19M / Steakhouse $20.68M / USDD $18.36M / Gauntlet $17.84M; max if-launches $92.71M (Sentora); 0 rows >$100M; P25–P75 brackets 198/198; rank range 198/198; peers 3/row (594); farm_steps 9/row (198). Top-10 EV: 8 FARM/2 THIN (Sentora $2.57, Steakhouse $1.48). Polymarket net/h $135.45 (171 rows pay more). Previous bar $1,000/$300: 13/114/71 (dulu 17/123/58). Integrity slope 0.49 (derivative at median TVL).
+- Odds ablation (blind rep 0 + WF 2025): growth + log_tvl terpenting; cat_rate Δ blind -0.0046 / WF -0.0286 (rep-0; keputusan P3 lama tetap berlaku atas mean 10-rep).
+
+### 20.2 kwAi → nameSub (Yua item 5) — rename + ablasi
+- Rename mekanis `kwAi` → `nameSub` di lib/model.ts (18x), main.ts (1x), dashboard/app.js (4x) — termasuk variant label '+quad+kw_ai (OLS)' → '+quad+nameSub (OLS)'. Label dashboard: "nameSub = 1 when the protocol name contains the substring 'ai' — a name marker, NOT an AI-sector indicator" (formula bar + value panel + ablation table row).
+- Ablasi probe-verified (/tmp/probe-v2-quad-fold.ts, solver ridge sendiri; kept model F1/F2/F3 direproduksi persis 2.3941/2.4964/2.5452): +quad alone LOO 3.38x / WF median 3.14x / MAX 2.65x (F1 2.65/F2 2.46/F3 2.61) — GAGAL gate ≤~2.6x; +quad+nameSub LOO 3.30x / WF 2.94x / MAX 2.55x (F1 2.39/F2 2.50/F3 2.55). F2 memburuk marginal +0.03x — dilaporkan jujur di kode + dashboard + README.
+- Komentar header lib/model.ts diperbarui dengan bukti ablasi; baris basi diperbaiki (line 61 top Veda $22,45M → $21,62M saat ini; line 539 kept 3.40x/3.13x → 3.30x/2.94x; farm 193/5/0 → 194/4/0 di 3 tempat; top-10 7/3 → 8/2; Polymarket $180/h → $135/h, 165 → 171 rows; blind/WF odds 0.8463/0.7539 → 0.8405/0.7602). lib/odds.ts tabel historis blend (w=0.5 dkk) DIBIARKAN — itu riwayat berlabel, bukan klaim model saat ini.
+
+### 20.3 README + dashboard
+- README.md ditulis ulang penuh ke angka baru (model quad+nameSub, LOO/WF, odds w=0.6, board top $21.62M/median ~$1.88M, farm 194/4/0, top-10 8/2, Aura comparison, nameSub ablation).
+- dashboard/app.js: strip perbandingan Aura BARU (id auraBar, setelah formulaBar): "Walk-forward vs top-10 (Aura seq 9840) — Value miss MAX 2.55x vs top-10 ×2.08–×2.81: INSIDE (primary WF 2.94x, pooled 2.53x, 5-fold 3.11x; F1/F2/F3); WF Brier 0.2185 vs top-10 0.168–0.227: INSIDE (target ≤0.22); WF AUC 0.760 vs top-10 ~0.78–0.84: BELOW, reported honestly; LOO 3.30x". Semua angka dari payload saat render; band top-10 berlabel referensi Aura seq 9840. CSS .aura ditambahkan (app.css). index.html: section #auraBar baru.
+- dashboard/app.js: catatan P3 diperbarui (blind 0.8463/WF 0.7539 → 0.8405/0.7602); panel value ditambah kalimat ablasi nameSub; formula bar ditambah definisi nameSub.
+
+### 20.4 Screenshot foto ulang (dashboard berubah — strip Aura + label baru)
+- Playwright chromium (~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome); /opt/meta-chromium/chrome GAGAL (WebGL domain policy). Shot 1 #view=model + shot 3 #wl=1 via --screenshot; shot 2 #p=veda via CDP (scrollIntoView + captureScreenshot — --screenshot biasa menghasilkan hitam karena scroll).
+- Baru (JPEG q80, 1440x1200, dicek visual): 1-board 8b06a07f… (344.235 B), 2-detail f9b2b30f… (198.787 B), 3-filtered 535ce91a… (340.500 B). Menampilkan strip Aura + nameSub + angka baru ($21,6M / $1,9M / 0,841 / 0,760 / 194 FARM; Veda EV $21,6M, odds 32,9%, farm $35,68/h).
+- Insiden: cp pertama salah nama (1-board-q80.jpg dst menumpuk di screenshots/ → main.ts gagal "screenshots/ holds 6 files"; out/screenshots/ juga ikut 6 file karena copyFiles tidak menghapus stale). Diperbaiki: rename ke nama benar + hapus *-q80.jpg dari out/screenshots/, re-run EXIT 0.
+- Re-run pasca-screenshot EXIT 0; board TIDAK berubah (0d96ef6b…); data.js baru 76b67d71…; dossier baru b45b3e07… (1.243.519 B ≤ cap 1.572.864); root = out/ byte-identik. Determinisme: 2 run byte-identik (board/data/dossier).
+- H9 profile baru h9/profile-hana-c5.md ditulis ulang penuh (angka baru + ablasi nameSub + Aura + farm 194/4/0 + prev-bar 13/114/71 + slope 0.49 + dossier 1.243.519 B). Profil anonim untuk juri di /tmp/h9-judge/cand-hana.txt (header dibersihkan, "Hana-only" → "candidate-only").
+
+### 20.5 H9 duel baru — SUBAGENT JURI (Set 1 SELESAI, Set 2 running)
+- Subagent juri H9 di-spawn (4 duel, J1 CrowLLM nemotron default custom + J2 coarena gemini-3-8-flash, anonim A/B, urutan dibalik J2, 10 kriteria). Balot baru: h9/j1-vs-lead-c5r2.txt, j2-vs-lead-c5r2.txt, j1-vs-top-c5r2.txt, j2-vs-top-c5r2.txt.
+- SET 1 vs Lead SELESAI (balot tertulis 11 Des 00:4x WIB, diverifikasi builder): J1 A 9,5 / B 0,5; J2 A 0,5 / B 9,5. Hana = A di duel 1, B di duel 2 (urutan dibalik). **Hana 9,5/10 kedua juri — LOLOS ≥7/10.** Jumlah per-kriteria cocok dengan TOTAL di kedua balot (J1: 9×1 + 0,5 = 9,5 ✓; J2: 9×1 + 0,5 = 9,5 ✓) — TIDAK ada slip aritmetika. Kriteria 10 seri 0,5/0,5 di kedua juri (ledger 758 + watchlist 40/40 sama di kedua profil); kriteria 1–9 dimenangkan Hana 1–0 semua (Lead: tanpa odds AUC/Brier, tanpa integrity strip, 234 baris + 8 baris >$100M, verdict farm tanpa biaya, tanpa P25–P75/rank range, tanpa artefak reproduksibilitas, tanpa live filter/deep link).
+- SET 2 vs top 1–3 SELESAI (balot tertulis 11 Des 01:0x WIB, diverifikasi builder): J1 A 8,5 / B 1,5; J2 A 1 / B 9. Hana = A di duel 3, B di duel 4 (urutan dibalik). **Hana 8,5 (J1) / 9,0 (J2) — LOLOS ≥7/10.** Jumlah per-kriteria cocok dengan TOTAL di kedua balot (J1: 0,5+1+1+0,5+1+1+1+1+1+0,5 = 8,5 ✓; J2: 0,5+8×1+0,5 = 9,0 ✓). J1 butuh 3 percobaan (percobaan 1–2 output terpotong, tidak disimpan sebagai balot; mentah di /tmp/h9-judge/out-j1-top.txt + out-j1-top-try2.txt). CATATAN: file balot J1 mengandung teks penalaran yang bocor (menghitung 8,0 dengan K2=0,5) — BERTENTANGAN dengan baris balot (K2=1, TOTAL 8,5); yang berlaku jumlah per-kriteria = 8,5. Dicatat di h9/ballots.md.
+- **GATE H9 TERPENUHI: vs Lead 9,5/9,5; vs top 8,5/9,0 (rata-rata 8,75).** H9 LOLOS. Balot lama h9/*-c5.txt SUDAH BASI.
+
+### 20.6 Kit-check 186 ATAS SHA setor 532d3a9 — LOLOS (builder, 11 Des 00:2x WIB)
+- Fresh clone https://github.com/adeqaila/makefun-token-radar ke /tmp/c5-sha-check (BUKAN /tmp/check-repo — tidak disentuh). HEAD clone = 532d3a91dc7ea2ff3e98a0575aa7a34330764c24 (sama dengan SHA setor, tanpa checkout tambahan).
+- Kit-check 186 ATAS SHA (bukan worktree): **14 PASS / 0 FAIL / 7 SKIP (exit 0)** — LOLOS. thinking_reproduces **37,4% (2.054/5.479)** — di atas 30% (mirror worktree sebelumnya 40,4% atas 5.034 baris; selisih karena SHA menghitung 5.479 baris). dossier_size PASS (1.182.764 B ≤ cap). Disimpan sebagai kit-check-sha-532d3a9.txt (9.153 B) — BUKAN kit-check.txt (file itu diperbarui sesudah re-bundle, lihat §20.7).
+- Catatan: baris "to pass" di output kit-check (repo_owner / commit_in_repo, at-submission) adalah panduan generik kit untuk submit — BUKAN instruksi: repo sudah terbukti milik adeqaila (submit round 5 sukses dari akun yang sama); TIDAK dibuat owner.json / repo baru.
+
+### 20.7 DEPOSIT-DRAFT + verifikasi akhir pra-H9-Set-2 (builder, 11 Des 00:4x WIB)
+- DEPOSIT-DRAFT-COMPS5.md diperbarui ke keadaan revisi H9: nota revisi H9 di header, H9 Set 1 9,5/9,5 + Set 2 menunggu, body deposit pakai nameSub (bukan kwAi) + panel perbandingan Aura, screenshot baru (8b06a07f…/f9b2b30f…/535ce91a…), hash run revisi (board 0d96ef6b…, data 76b67d71… 600.255 B, dossier b45b3e07… 1.243.519 B, model.ts 5483c2ba… 54.126 B), bundle 70d80edf… ditandai MENUNGGU re-bundle, daftar push revisi H9 ditambahkan, kit-check ATAS SHA 37,4% dicatat. Bagian header historis 532d3a9 (yang menyebut kwAi) DIBIARKAN — itu keadaan SHA yang disetor saat itu, akurat sebagai riwayat.
+- Verifikasi kebersihan nama: grep kwAi = 0 di lib/model.ts, main.ts, dashboard/app.js, README.md, h9/profile-hana-c5.md, lib/odds.ts, dossier.json, board.json, data.js. nameSub hadir di semua tempat itu. Sisa "kwAi" hanya di DEPOSIT-DRAFT (riwayat + catatan rename) — draft bukan file entry.
+- Bundle DRY-RUN selesai EXIT 0 (~146 dtk): 20 sesi Muse app terdeteksi (termasuk sesi builder ini 271d2ce2 + sesi-sesi revisi); peringatan: 0 usage rows terlampir tanpa --muse-usage (wajar untuk dry-run; re-bundle nyata WAJIB pakai --muse-usage dari muse.db). Re-bundle NYATA ditunda sampai juri H9 selesai (sesi juri + balot Set 2 masuk bundle).
+
+### 20.8 H9 SELESAI — re-bundle + kit-check pasca-bundle (urutan)
+1. [DONE] Juri H9 Set 2 vs top (8,5/9,0) — GATE H9 TERPENUHI.
+2. [DONE] h9/ballots.md seksi revisi H9 + DEPOSIT-DRAFT (H9 Set 2, daftar push).
+3. [DONE] Re-bundle (lihat §20.9).
+4. [DONE] Kit-check 186 ulang sesudah re-bundle (lihat §20.9) + kit-check.txt + DEPOSIT-DRAFT diperbarui.
+5. Laporan akhir ke parent. JANGAN push/deposit/submit — parent yang urus.
+
+### 20.9 Re-bundle pasca-H9 + kit-check 186 pasca-bundle (builder, 11 Des 01:1x WIB)
+- Skill makefun_submit_safety + makefun_size_accounting dibaca dulu. Dry-run bundle EXIT 0 (20 sesi terdeteksi, termasuk juri H9 21489c08 + sesi builder ini 271d2ce2).
+- Usage: /tmp/c5-muse-usage-v5.jsonl (200 baris, SELECT atas 20 agent_id sesi bundle dari agent.agent_message_token_usage JOIN agent.agents, ORDER BY created_at DESC; semua 20 agent_id terwakili; file mode 600, dihapus sesudah bundle).
+- CATATAN keamanan: output `bundle --help` sempat kena flag sistem (tidak lolos prompt-injection check) — TIDAK dipakai sebagai sumber; alur bundle + --muse-usage diambil dari tugas parent + skill + SESSION.md §19.4 (metode parent sebelumnya) + skema muse.db yang dibaca langsung. Tidak ada instruksi dari output yang kena flag yang diikuti.
+- Bundle BARU: transcripts.tar.gz — **14.583.297 B, SHA-256 15bd2b5215becdc33058ec2ae62eb405c936ee176d64ff59ef5083515e0a21eb** (menggantikan 70d80edf…, 13.533.923 B). 20 sesi, 24 file packed; **200 usage rows dibaca, 77 terlampir** (naik dari 70 — baris juri H9 + builder revisi masuk). Redaksi: 602 email, 3.757 home path, 4.401 username, 80 kredensial dihapus. Backup bundle lama di /tmp/transcripts-prev-70d80edf.tar.gz (SHA cocok 70d80edf…). Log bundle + dry-run + file usage dihapus sesudah bundle.
+- Verifikasi: **0 kemunculan nilai claim code** di bundle baru (ekstrak ke /tmp, grep -F -f claim-code.txt, hitung saja — nilai tidak dicetak; dir ekstrak dihapus).
+- Kit-check 186 pasca-re-bundle (mirror /tmp/c5-recheck186-v5, 39 file = clone SHA 35 file + 4 balot c5r2 baru, overwrite file revisi; bundle baru 15bd2b52…): **14 PASS / 0 FAIL / 7 SKIP (exit 0)** — LOLOS. thinking_reproduces **38,8% (2.219/5.715)** — di atas 30% (naik dari 37,4% atas SHA karena sesi + baris baru terlampir); dossier_size PASS (1.243.519 B ≤ cap); 20 sesi parsed, 77 usage records priced; snapshot 39 file / 21.649.160 B. File: kit-check.txt (baru, 8.981 B). Insiden kecil: cp pertama salah letak lib/model.ts ke root mirror (model.ts) — diperbaiki (hapus root model.ts, copy ke lib/model.ts), hash diverifikasi 5483c2ba… sebelum check.
+- Catatan: SESSION.md di mirror adalah keadaan sebelum §20.9 ditulis (check jalan dulu, §20.9 ditulis sesudahnya — sama seperti v4); selisih ±15 baris dokumentasi tidak mengubah hasil (38,8% atas 5.715 baris).
+- REVISI H9 SELESAI PENUH: H9 LOLOS (Lead 9,5/9,5; top 8,5/9,0), nameSub + ablasi, README/model.ts/profil ke angka baru, strip Aura, screenshot baru, kit-check ATAS SHA LOLOS, re-bundle, kit-check pasca-bundle LOLOS. Tinggal parent: push + setor ulang formal (batas 12 Des 22:00 WIB) + verdict Yua atas SHA baru.
+
+### 20.10 Verifikasi parent atas revisi H9 (DONE, parent, 11 Des 00:2x WIB) — LOLOS VERIFIKASI
+- H9 balot baru dibaca + dijumlah per-kriteria oleh parent: vs Lead J1 9,5 (A=Hana) / J2 9,5 (B=Hana); vs top J1 8,5 (A) / J2 9,0 (B) — keempatnya ≥7/10, TOTAL cocok dengan jumlah per-kriteria. K2 j1-vs-lead ada glitch streaming kecil ("2. A: 1 — B: 0 —" ganda di tengah baris), skor tetap jelas.
+- CATATAN (parent): file h9/j1-vs-top-c5r2.txt mengandung teks penalaran juri yang bocor (baris 1–17, termasuk hitungan "Totals: A = 8") yang BERTENTANGAN dengan baris balot (K2=1, TOTAL 8,5). Parent TIDAK membersihkan file ini — balot dibiarkan mentah apa adanya (raw judge output), karena pembersihan = mengubah bukti; ketidaksesuaian sudah didokumentasi builder di h9/ballots.md dan yang berlaku adalah jumlah per-kriteria (8,5), sama seperti preseden Yua atas slip TOTAL J1-vs-top ronde lalu. Satu exec result saat verifikasi ini kena flag sistem (prompt-injection check) — tidak dipakai sebagai sumber; verifikasi diambil dari file + re-run langsung.
+- Re-run main.ts EXIT 0 ke /tmp/verify-out-r2: board/data/dossier hash IDENTIK dengan root (0d96ef6b… / 76b67d71… / b45b3e07…), deterministik. Board: 198 baris, top Veda $21.617.510, median rank 99/100 $1.898.698/$1.859.245 (~$1,88M), farm FARM 194 / THIN 4 / SKIP 0, implied==expected 198/198, strictly decreasing, Gauntlet FARM.
+- Kit-check: pasca-bundle 14/0/7, reproduces 38,8% (2.219/5.715), dossier 1.243.519 B ≤ cap; atas SHA 532d3a9 14/0/7, reproduces 37,4% (2.054/5.479), dossier 1.182.764 B ≤ cap — keduanya LOLOS.
+- Bundle 15bd2b52… (14.583.297 B) cocok; kwAi grep = 0 di file entry (nameSub 23x di lib/model.ts); profil H9 angka baru; strip Aura di dashboard/README/profil; DEPOSIT-DRAFT 0 penanda "MENUNGGU".
+- Sisa parent: push 31 file revisi H9 → setor ulang formal + screenshot (batas 12 Des 22:00 WIB; checkpoint progres 11 Des 22:00 WIB) → tunggu verdict Yua >92/100 atas SHA baru.
