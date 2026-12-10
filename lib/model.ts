@@ -13,7 +13,7 @@
 //     (the log-log slope, -0.48) apply to the largest protocols. Top of the board
 //     becomes $82M / $79M / $50M, no row above $100M, and the median implied
 //     value is unchanged at $4.4M (the floor only touches the largest rows).
-//  2. Every row carries a fitted token odds (lib/odds.ts, logistic V5) and the
+//  2. Every row carries a fitted token odds (lib/odds.ts, logistic V6) and the
 //     expected value implied x odds. The board is still ranked by implied value
 //     (the gate ranks by implied value), the odds inform the farm verdict.
 //  3. A P25–P75 band per row from 400 bootstrap resamples of the comps'
@@ -24,7 +24,7 @@
 //     check, and a placebo check (a shuffled ranking fails the gate checks while
 //     the real ranking passes).
 
-import { fitOdds, oddsOf, validateOdds, type OddsModel, type OddsValidation, hasToken } from './odds.ts';
+import { fitOdds, oddsOf, validateOdds, setAllSnapshotRows, type OddsModel, type OddsValidation, hasToken } from './odds.ts';
 
 export interface SnapshotProtocol {
   slug: string;
@@ -58,6 +58,8 @@ export interface CalibratedModel {
   /** The fitted odds model and its validation (blind primary, walk-forward supporting). */
   odds: OddsModel;
   oddsValidation: OddsValidation;
+  /** Fit quality of the value model against real token values (LOO median miss). */
+  valueFitQuality: ValueFitQuality;
 }
 
 export interface BoardRow {
@@ -83,8 +85,8 @@ export interface BoardRow {
   farm_active_hours: number;
   farm_capital_usd: number;
   farm_hold_days: number;
-  /** The three nearest comps in the same category (by market cap), for peer evidence. */
-  peers: { slug: string; name: string; mcap_usd: number; tvl_usd: number; ratio: number }[];
+  /** Three comps per row (same category first, then closest mcap/TVL ratio), for peer evidence. */
+  peers: { slug: string; name: string; category: string; mcap_usd: number; tvl_usd: number; ratio: number }[];
   farm_steps: string[];
 }
 
@@ -129,19 +131,23 @@ export function isRankable(p: SnapshotProtocol): boolean {
   );
 }
 
-/** The comps-2 calibration: category multiples from the 128 token comps. */
-export function calibrateComps(snapshot: Snapshot): {
+/** The comps-2 calibration: category multiples from the 128 token comps.
+ * `excludeSlug` (leave-one-out) refits the calibration without one comp, so a
+ * held-out protocol's implied value can be predicted honestly (see
+ * valueFitQuality). With no exclusion the calibration is unchanged. */
+export function calibrateComps(snapshot: Snapshot, excludeSlug?: string): {
   globalMedian: number;
   anchorTvl: number;
   medAgeDays: number;
   multiples: Map<string, number>;
   comps: SnapshotProtocol[];
 } {
-  const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
+  const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0 && p.slug !== excludeSlug);
   const ratios = comps.map((p) => p.mcap_usd! / p.tvl_usd);
   const globalMedian = median(ratios, 0.169);
   const anchorTvl = median(comps.map((p) => p.tvl_usd), 33_000_000);
   const ages = snapshot.protocols
+    .filter((p) => p.slug !== excludeSlug)
     .map((p) => ageDays(snapshot.as_of, p.listed_at))
     .filter((a): a is number => a !== null);
   const medAgeDays = Math.round(median(ages, 365));
@@ -161,6 +167,92 @@ export function calibrateComps(snapshot: Snapshot): {
     multiples.set(cat, clamp(raw, 0.02, 0.8));
   }
   return { globalMedian, anchorTvl, medAgeDays, multiples, comps };
+}
+
+/** Fit quality of the comps-2 value model against real token values (H9 criterion 4).
+ * Leave-one-out over the 128 token comps: each comp is held out, the calibration
+ * is refit without it, and its implied value is predicted and compared with its
+ * actual market cap. The median fold-miss is the headline: how far off the
+ * typical prediction is, as a multiple. The term ablation drops each value-model
+ * factor in turn and re-measures the LOO median miss (the value model's held-out
+ * test per term, mirroring the odds ablation's two held-out tests per term). */
+export interface ValueFitQuality {
+  /** Number of token comps held out (128). */
+  looComps: number;
+  /** Median fold-miss: median over comps of max(pred/actual, actual/pred). */
+  medianMiss: number;
+  /** Median absolute log error |log(pred/actual)|. */
+  medianLogErr: number;
+  /** Median signed log error log(pred/actual): + means the model over-predicts. */
+  medianBias: number;
+  /** P25 / P75 of the fold-miss. */
+  missP25: number;
+  missP75: number;
+  /** Fraction of comps predicted within 2x of their actual mcap. */
+  within2x: number;
+  /** Term ablation: dropping the factor, the LOO median miss re-measured. */
+  ablation: { term: string; medianMiss: number; delta: number }[];
+}
+
+function quantile(sorted: number[], q: number): number {
+  if (sorted.length === 0) return Number.NaN;
+  return sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!;
+}
+
+/** Predict one held-out comp's implied value under a calibration, optionally dropping one factor. */
+function looPredict(
+  p: SnapshotProtocol,
+  cal: { globalMedian: number; anchorTvl: number; medAgeDays: number; multiples: Map<string, number> },
+  asOf: string,
+  drop?: string,
+): number {
+  const multiple = drop === 'multiple' ? cal.globalMedian : (cal.multiples.get(p.category ?? 'Other') ?? cal.globalMedian);
+  const f = valueFactors(p, cal, asOf);
+  const factors = {
+    size: drop === 'size' ? 1 : f.size,
+    growth: drop === 'growth' ? 1 : f.growth,
+    maturity: drop === 'maturity' ? 1 : f.maturity,
+    chains: drop === 'chains' ? 1 : f.chains,
+  };
+  return impliedValue(p, multiple, factors);
+}
+
+export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
+  const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
+  const looRun = (drop?: string): { folds: number[]; logErrs: number[] } => {
+    const folds: number[] = [];
+    const logErrs: number[] = [];
+    for (const p of comps) {
+      const cal = calibrateComps(snapshot, p.slug);
+      const pred = looPredict(p, cal, snapshot.as_of, drop);
+      const actual = p.mcap_usd!;
+      const ratio = pred / actual;
+      folds.push(Math.max(ratio, 1 / ratio));
+      logErrs.push(Math.log(ratio));
+    }
+    return { folds, logErrs };
+  };
+  const full = looRun();
+  const foldsSorted = [...full.folds].sort((a, b) => a - b);
+  const logAbs = full.logErrs.map((x) => Math.abs(x)).sort((a, b) => a - b);
+  const logSigned = [...full.logErrs].sort((a, b) => a - b);
+  const medianMiss = median(full.folds, 1);
+  const ablation: ValueFitQuality['ablation'] = [];
+  for (const term of ['multiple', 'size', 'growth', 'maturity', 'chains']) {
+    const ab = looRun(term);
+    const m = median(ab.folds, 1);
+    ablation.push({ term, medianMiss: m, delta: m - medianMiss });
+  }
+  return {
+    looComps: comps.length,
+    medianMiss,
+    medianLogErr: median(logAbs, 0),
+    medianBias: median(logSigned, 0),
+    missP25: quantile(foldsSorted, 0.25),
+    missP75: quantile(foldsSorted, 0.75),
+    within2x: full.folds.filter((f) => f <= 2).length / full.folds.length,
+    ablation,
+  };
 }
 
 /** The multiple's bootstrap band per category (400 resamples of that category's comps). */
@@ -286,18 +378,47 @@ export function farmVerdict(
   return { verdict, netPerHour, cost, activeHours, capital, holdDays };
 }
 
-/** The three nearest comps in the same category (by market cap), for peer evidence. */
+/**
+ * Three comps per row, always. Same-category comps first (by market cap, up to 3);
+ * when the category holds fewer than 3 token comps, fill the remainder with the
+ * comps whose mcap/TVL ratio is closest to this row's multiple, from any category
+ * (sorted by |log ratio − log multiple|, then mcap, then slug, so it is
+ * deterministic). A row in a category with no token comps at all still gets 3
+ * peers — the claim "3 comps per row" is then true of the data, not just the
+ * intent (Yua seq 9347 caught the V5 gap: 96 rows had 3, 47 had 1, 37 had 2,
+ * 18 had 0). The fallback peers are comparable by valuation multiple, which is
+ * what the peer evidence is for: checking the implied value against real tokens.
+ */
 export function peersFor(
   p: SnapshotProtocol,
   comps: SnapshotProtocol[],
+  multiple: number,
 ): BoardRow['peers'] {
   const same = comps
     .filter((c) => (c.category ?? 'Other') === (p.category ?? 'Other'))
-    .sort((a, b) => b.mcap_usd! - a.mcap_usd!)
-    .slice(0, 3);
-  return same.map((c) => ({
+    .sort((a, b) => b.mcap_usd! - a.mcap_usd!);
+  const picked: SnapshotProtocol[] = same.slice(0, 3);
+  if (picked.length < 3) {
+    const pickedSlugs = new Set(picked.map((c) => c.slug));
+    const logM = Math.log(multiple);
+    const rest = comps
+      .filter((c) => !pickedSlugs.has(c.slug))
+      .sort((a, b) => {
+        const da = Math.abs(Math.log(a.mcap_usd! / a.tvl_usd) - logM);
+        const db = Math.abs(Math.log(b.mcap_usd! / b.tvl_usd) - logM);
+        if (da !== db) return da - db;
+        if (b.mcap_usd! !== a.mcap_usd!) return b.mcap_usd! - a.mcap_usd!;
+        return a.slug.localeCompare(b.slug);
+      });
+    for (const c of rest) {
+      if (picked.length >= 3) break;
+      picked.push(c);
+    }
+  }
+  return picked.map((c) => ({
     slug: c.slug,
     name: c.name,
+    category: c.category ?? 'Other',
     mcap_usd: c.mcap_usd!,
     tvl_usd: c.tvl_usd,
     ratio: c.mcap_usd! / c.tvl_usd,
@@ -385,7 +506,7 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
       farm_active_hours: farm.activeHours,
       farm_capital_usd: farm.capital,
       farm_hold_days: farm.holdDays,
-      peers: peersFor(p, comps),
+      peers: peersFor(p, comps, multiple),
       farm_steps: [],
     };
     row.farm_steps = farmSteps(p, row);
@@ -408,9 +529,12 @@ export function calibrate(snapshot: Snapshot): CalibratedModel {
   const rankableRows = snapshot.protocols.filter(
     (p) => isRankable(p) || !isPreToken(p),
   );
+  // the (A) validation also reports the all-758 blind (Lucy universe reading)
+  setAllSnapshotRows(snapshot.protocols);
   const odds = fitOdds(rankableRows, snapshot.as_of, snapshot.floor_usd);
   const oddsValidation = validateOdds(rankableRows, snapshot.as_of, snapshot.floor_usd);
-  return { globalMedian, anchorTvl, medAgeDays, multiples, multBand, compsCount: comps.length, odds, oddsValidation };
+  const fitQuality = valueFitQuality(snapshot);
+  return { globalMedian, anchorTvl, medAgeDays, multiples, multBand, compsCount: comps.length, odds, oddsValidation, valueFitQuality: fitQuality };
 }
 
 /** The integrity strip (H7): the ledger, the slug checks, and a placebo check. */
@@ -541,6 +665,8 @@ export interface RadarData {
   multiples: Record<string, number>;
   oddsVersion: string;
   oddsValidation: OddsValidation;
+  /** Fit quality of the value model against real token values (LOO median miss). */
+  valueFitQuality: ValueFitQuality;
   integrity: IntegrityStrip;
   verdictCounts: { FARM: number; THIN: number; SKIP: number };
   topPeersNote: string;
@@ -569,12 +695,13 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     medAgeDays: calibrated.medAgeDays,
     compsCount: calibrated.compsCount,
     multiples,
-    oddsVersion: 'odds-v5-logit',
+    oddsVersion: 'odds-v6-logit',
     oddsValidation: calibrated.oddsValidation,
+    valueFitQuality: calibrated.valueFitQuality,
     integrity,
     verdictCounts,
     topPeersNote:
-      'Each row names its three nearest comps in its category (by market cap) with their mcap/TVL ratio, so the implied value can be checked against real tokens.',
+      'Each row names three comps with their mcap/TVL ratio, so the implied value can be checked against real tokens: same-category comps first (by market cap), then — when the category holds fewer than 3 token comps — the comps whose ratio is closest to the row\u2019s multiple, from any category.',
   };
   return { board, radar };
 }
