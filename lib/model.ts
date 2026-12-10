@@ -33,7 +33,7 @@
 //   EV = value_if_launches x P(token)
 //   value_if_launches = the fitted size curve's prediction (what the token
 //     would be worth IF it launches, in USD).
-//   P(token) = the odds-v7-blend (lib/odds.ts), the fitted chance the protocol
+//   P(token) = the odds-v8-ens50 ensemble (lib/odds.ts), the fitted chance the protocol
 //     ever records a token (definition (A), frozen splits; horizon: EVER —
 //     the snapshot carries no token launch dates, so no time horizon is
 //     claimed; listed_at is the DefiLlama listing date, not a token date).
@@ -50,7 +50,7 @@
 //     value_if_launches_usd — the fitted size curve's prediction: what the
 //       token would be worth IF it launches (the launch-conditional value).
 //     expected_value_usd — EV = value_if_launches_usd x P(token), where
-//       P(token) is the odds-v7-blend chance the protocol ever records a
+//       P(token) is the odds-v8-ens50 ensemble chance the protocol ever records a
 //       token. This is the board's ranking key (H2, gate v1.6) and the
 //       number the dashboard sorts and displays as "Expected value (EV)".
 //     expected_p25_usd / expected_p75_usd — the EV band: the P25–P75 of the
@@ -105,14 +105,15 @@
 // — are large-TVL protocols where a $10,000 farmer's share of the
 // drop is tiny: net/h $1–$24, positive but below the $25 FARM hurdle).
 //
-// ODDS (H1/H6): the blend in lib/odds.ts (11-feature V6 + text, w=0.6).
-// Blind (A) 0.8405 / Brier 0.202, WF (A) 0.7602 / Brier 0.219.
+// ODDS (H1/H6): the v8 ensemble in lib/odds.ts (equal average of the P2 blend
+// and the Platt-calibrated P3 blend, cat_rate dropped).
+// Blind (A) 0.8437 / Brier 0.159, WF (A) 0.7864 / Brier 0.191.
 //
 // All numbers are recomputed from the frozen snapshot + the deposited model at
 // run time (gate v1.5: no rival numbers are copied — horizons and peer
 // universes differ; one unproven number = TOLAK).
 
-import { fitBlendOdds, blendOddsOf, validateOdds, setAllSnapshotRows, ODDS_VERSION, type BlendOddsModel, type OddsValidation, hasToken } from './odds.ts';
+import { fitEnsembleOdds, ensembleOddsOf, validateOdds, setAllSnapshotRows, ODDS_VERSION, type EnsembleOddsModel, type OddsValidation, hasToken } from './odds.ts';
 
 export interface SnapshotProtocol {
   slug: string;
@@ -154,8 +155,8 @@ export interface CalibratedModel {
   /** The fitted size curve (H3). */
   value: ValueModel;
   compsCount: number;
-  /** The fitted odds blend and its validation (blind primary, walk-forward supporting). */
-  odds: BlendOddsModel;
+  /** The fitted odds ensemble and its validation (blind primary, walk-forward supporting). */
+  odds: EnsembleOddsModel;
   oddsValidation: OddsValidation;
   /** Fit quality of the value model against real token values (LOO + WF median miss). */
   valueFitQuality: ValueFitQuality;
@@ -843,7 +844,7 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
     .filter((p) => !chosen.has(p.slug))
     .map((p) => {
       const launch = valueIfLaunches(p, calibrated.value);
-      const odds = blendOddsOf(p, snapshot.as_of, snapshot.floor_usd, calibrated.odds);
+      const odds = ensembleOddsOf(p, snapshot.as_of, snapshot.floor_usd, calibrated.odds);
       return { p, v: Math.max(1, Math.round(launch * odds)) };
     })
     .sort((a, b) => b.v - a.v)
@@ -856,7 +857,7 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
   // the bootstrap band + rank ranges (H4): 200 refits of the size curve
   const bootRows = chosenRows.map((p) => ({
     tvl_usd: p.tvl_usd,
-    odds: blendOddsOf(p, snapshot.as_of, snapshot.floor_usd, calibrated.odds),
+    odds: ensembleOddsOf(p, snapshot.as_of, snapshot.floor_usd, calibrated.odds),
     nameSub: nameSub(p),
   }));
   const comps128 = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
@@ -931,7 +932,7 @@ export function calibrate(snapshot: Snapshot): CalibratedModel {
   );
   // the (A) validation also reports the all-758 blind (Lucy universe reading)
   setAllSnapshotRows(snapshot.protocols);
-  const odds = fitBlendOdds(rankableRows, snapshot.as_of, snapshot.floor_usd);
+  const odds = fitEnsembleOdds(rankableRows, snapshot.as_of, snapshot.floor_usd);
   const oddsValidation = validateOdds(rankableRows, snapshot.as_of, snapshot.floor_usd);
   const fitQuality = valueFitQuality(snapshot);
   return { value, compsCount: comps.length, odds, oddsValidation, valueFitQuality: fitQuality };

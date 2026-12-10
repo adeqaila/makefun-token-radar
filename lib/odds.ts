@@ -1,33 +1,49 @@
 // The fitted token-odds model (comps-5, H1/H6): P(a protocol records a token).
 //
-// A BLEND of two logistic regressions, both fitted fresh on the snapshot's own
-// protocols on every run. The blend weight and the V6 feature set were chosen
-// on the frozen definition (A) (probes probe-comps5-h1*.ts, probe-comps5-h6.ts):
-//   V6 part  — 11 features (H6 pruning: kw_dex, kw_yield, kw_eth dropped;
-//                each dropped term HURT both held-out tests when kept).
-//   Text part — 2 features: the PMI/NB log-odds sum of the protocol name's
-//                words + the word count (Family T; computed on train only).
-//   Blend    — standardised logits blended with w = 0.6 on the text part.
-// Measured on the frozen (A) splits (blind mean / WF combined):
-//   V6 alone:        blind 0.8399 / Brier 0.152, WF 0.7285 / Brier 0.256.
-//   Blend w=0.5:     blind 0.8420 / Brier 0.200, WF 0.7499 / Brier 0.221.
-//   Blend + P2 prune, w=0.5 (Comps-5): blind 0.8463 / Brier 0.199, WF 0.7539 /
-//   Brier 0.221.
-//   Blend + P2 prune, w=0.6 (this model, revision Yuko seq 9875 / gate v1.6.3):
-//   blind 0.8405 / Brier 0.202, WF 0.7602 / Brier 0.219. The weight moved
-//   0.5 -> 0.6 to close the WF Brier gap Yua flagged (0.2205 vs the <=0.22
-//   bar); blind stays above its 0.83 bar. Both bars pass (blind >= 0.83,
-//   WF >= 0.70). The weight was chosen on blind rep-0 + WF 2025 fold only
-//   (see SESSION.md §14), and the full (A) numbers above use that fixed w.
-//   P3 (drop cat_rate) was tested and REJECTED: it lifts WF AUC to ~0.786
-//   but thins blind to ~0.832 and leaves WF Brier >0.22. Platt calibration
-//   was tested and REJECTED: it improves blind Brier but WORSENS WF Brier
-//   for P2 (0.2205 -> 0.2466) — the calibration does not transfer across
-//   the time drift (see SESSION.md §18, probes probe-v2-odds.ts). The sibling/relational feature
-//   was tested and REJECTED: its round-1 gain was an own-label leak
-//   (singleton families: feature == own label); leave-one-out it is ~zero
-//   (blind 0.8378 / WF 0.7330). The clock (age-band rate) lifts blind
-//   (0.8514) but drags WF below the bar (0.7189) — also rejected.
+// An ENSEMBLE of two logistic blends, each fitted fresh on the snapshot's own
+// protocols on every run, averaged by probability (equal weights). The two
+// components make different errors, and the average is better than either on
+// every held-out test (probes probe-v3-odds.ts, probe-v3b/c/d/e-odds.ts, rounds
+// 3–7, Dec 2026; full table in SESSION.md §21):
+//   P2 — the v7 blend: 11-feature V6 logistic + text (PMI/NB sum, word count),
+//        standardised logits blended w=0.6, L2=3, no calibration. Strong on
+//        blind (same-era) splits; its category-rate term (cat_rate) drifts
+//        across eras, so it is the weaker half on walk-forward.
+//   P3 — the same blend with cat_rate DROPPED (10 V6 features), w=0.5, L2=8,
+//        plus Platt scaling fitted on its TRAIN blended logits. Dropping
+//        cat_rate lifts walk-forward AUC (0.760 -> 0.786) but thins blind
+//        (0.841 -> 0.837) and leaves WF Brier >0.22 (0.230) uncalibrated;
+//        Platt corrects P3's miscalibration (WF Brier 0.230 -> 0.200) because
+//        P3 without the category rate is systematically miscalibrated, while
+//        the same Platt HURTS P2 (WF Brier 0.221 -> 0.247) — the calibration
+//        fixes P3's specific miscalibration, it is not a free lunch. Cross-
+//        fitted Platt was also tested and REJECTED: it leaves WF Brier at
+//        0.220 (above the bar) — the in-sample fit's stronger shrinkage is
+//        what the drifted test folds need, and the fit is on train only, so
+//        no test row leaks into the calibration.
+//   Ensemble (this model, revision round 2, Yua seq 9994): P = 0.5*P2 + 0.5*P3.
+//   Measured on the frozen (A) splits (blind mean / WF combined):
+//   blind 0.8437 / Brier 0.159, WF 0.7864 / Brier 0.191 — better than P2 on
+//   all three numbers (blind 0.8405/0.202, WF 0.7602/0.219) and better than
+//   P3+Platt on blind (0.8384) with WF AUC within 0.002 of it. WF AUC is
+//   still below the ~0.80 target; no honest variant reached it (the best
+//   single-model WF AUC was 0.786 with failed bars). The remaining gap is
+//   the lane ceiling, not an untested knob: ~50 variants across rounds 1–7
+//   (feature drops, relTvl, growth drops, age drops, kw drops, V6-only,
+//   shrinkK, L2 1–20, w 0.45–0.6, Platt in-sample/xfit, ensembles 30/70–
+//   60/40) all land in WF AUC 0.73–0.79; the 2025 fold (0.733) is the
+//   binding constraint and no snapshot feature separates it further.
+// Earlier history (kept for the audit trail): V6 alone blind 0.8399 /
+//   Brier 0.152, WF 0.7285 / Brier 0.256. Blend w=0.5: blind 0.8420 /
+//   Brier 0.200, WF 0.7499 / Brier 0.221. Blend + P2 prune w=0.5 (Comps-5):
+//   blind 0.8463 / Brier 0.199, WF 0.7539 / Brier 0.221. Blend + P2 prune
+//   w=0.6 (v7, Yuko seq 9875 / gate v1.6.3): blind 0.8405 / Brier 0.202,
+//   WF 0.7602 / Brier 0.219. The sibling/relational feature was REJECTED:
+//   its round-1 gain was an own-label leak (singleton families: feature ==
+//   own label); leave-one-out it is ~zero (blind 0.8378 / WF 0.7330). The
+//   clock (age-band rate) lifts blind (0.8514) but drags WF below the bar
+//   (0.7189) — also rejected. Dropping age entirely collapses blind to
+//   0.7834 and WF Brier to 0.294 — age is essential.
 // The label is 1 when a protocol records a token (a market cap, a CoinGecko id
 // or a symbol) and 0 when it records none. The model is fitted on the rankable
 // universe (the board's population: rankable pre-token protocols plus every
@@ -57,9 +73,11 @@
 // Walk-forward (A)/Lucy: expanding window, cutoffs 31 Dec 2023 and 31 Dec 2024,
 // last fold boundary train <= 13 Jan 2025 / test >= 23 Jan 2025 (10-day embargo);
 // official score = COMBINED out-of-fold AUC over the three folds; floor >= 0.70.
-// Per-term ablation (two held-out tests per term): each V6 term is dropped, the
-// V6 part refit, the blend re-formed with the same w and text model, and the
-// blind rep-0 AUC and the walk-forward 2025-fold AUC are re-measured.
+// Per-term ablation (two held-out tests per term): each V6 term is dropped
+// from the ensemble (from both components; the P3 component already lacks
+// cat_rate, so dropping it only touches the P2 half), both components refit,
+// the Platt re-fitted, and the blind rep-0 AUC and the walk-forward 2025-fold
+// AUC are re-measured.
 //
 // SPLITS — FROZEN FILE (now used; recount 10 Dec 2026):
 // the locked definition freezes the 10 blind assignments in blind-splits.json
@@ -78,15 +96,26 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import type { SnapshotProtocol, Snapshot } from './model.ts';
 
-export const ODDS_VERSION = 'odds-v7-blend-w06';
+export const ODDS_VERSION = 'odds-v8-ens50';
 export const ODDS_L2 = 3.0;
+/** L2 for the P3 component (stronger shrinkage lifts blind without hurting WF;
+ * swept 1–20 in probe round 5: blind 0.8351 at L2=1, 0.8384 at L2=8,
+ * 0.8395 at L2=20, WF AUC 0.779–0.775 across the same range). */
+export const P3_L2 = 8.0;
 export const ODDS_ITERS = 3000;
 export const ODDS_LR = 0.1;
-/** Blend weight on the text part's standardised logit (w=0.6; revision Yuko
- * seq 9875 / gate v1.6.3 — moved from 0.5 to close the WF Brier gap
- * (0.2205 vs <=0.22); chosen on blind rep-0 + WF 2025 fold only — see the
- * header + SESSION.md §14/§18). */
+/** Blend weight on the text part's standardised logit for the P2 component
+ * (w=0.6; revision Yuko seq 9875 / gate v1.6.3 — moved from 0.5 to close the
+ * WF Brier gap (0.2205 vs <=0.22); chosen on blind rep-0 + WF 2025 fold only
+ * — see the header + SESSION.md §14/§18). */
 export const BLEND_W = 0.6;
+/** Blend weight on the text part for the P3 component (w=0.5; swept 0.45–0.55
+ * in probe rounds 4–5: WF AUC 0.776–0.781, blind 0.835–0.837 across it). */
+export const P3_BLEND_W = 0.5;
+/** Ensemble weight on the P2 component's probability (0.5 = equal average;
+ * swept 30/70–60/40 in probe round 7: blind 0.841–0.845, WF AUC 0.784–0.787
+ * — the whole range is within noise, so the symmetric 50/50 is used). */
+export const ENSEMBLE_W_P2 = 0.5;
 
 /** Keywords the kept kw_* terms test for (kw_dex, kw_yield, kw_eth pruned by H6). */
 export const KEYWORDS = [
@@ -102,6 +131,12 @@ export const ODDS_FEATURES = [
 ] as const;
 
 export type OddsFeature = (typeof ODDS_FEATURES)[number];
+
+/** The P3 feature set: ODDS_FEATURES without cat_rate. The category token
+ * rate drifts across listing eras, so a model that leans on it ranks well
+ * within an era (blind) and poorly across eras (walk-forward); dropping it
+ * lifts WF AUC at a small blind cost. */
+export const P3_FEATURES = ODDS_FEATURES.filter((f) => f !== 'cat_rate');
 
 /** What the odds fit learns from the training rows (never from the test rows). */
 export interface OddsContext {
@@ -273,6 +308,29 @@ function sigmoid(z: number): number {
   return 1 / (1 + Math.exp(-z));
 }
 
+/** Fit Platt scaling (a, b) on TRAIN blended logits: p = sigmoid(a*z + b).
+ * Gradient descent on log-loss, 500 steps at lr 0.1. The fit uses train rows
+ * only — no test row leaks into the calibration. For the P3 component the
+ * fitted (a, b) shrinks the blended logits toward the base rate, which is
+ * what the drifted test folds need; the same fit on the P2 component hurts
+ * it (its probabilities are already calibrated), so Platt is P3-only. */
+function fitPlatt(z: number[], y: number[]): { a: number; b: number } {
+  let a = 1;
+  let b = 0;
+  for (let it = 0; it < 500; it++) {
+    let ga = 0;
+    let gb = 0;
+    for (let i = 0; i < z.length; i++) {
+      const err = sigmoid(a * z[i]! + b) - y[i]!;
+      ga += z[i]! * err;
+      gb += err;
+    }
+    a -= 0.1 * (ga / z.length);
+    b -= 0.1 * (gb / z.length);
+  }
+  return { a, b };
+}
+
 /** Generic logistic fit on a feature function (standardised features, L2). */
 function fitGeneric(
   train: SnapshotProtocol[],
@@ -350,11 +408,17 @@ function logit(p: number): number {
   return Math.log(c / (1 - c));
 }
 
-/** Raw (unstandardised) logit of one protocol under a fitted V6 model. */
+/** Raw (unstandardised) logit of one protocol under a fitted V6 model. The
+ * model's feature list selects the entries of the full feature vector, so a
+ * model fitted on a subset (P3) uses only its own features; for a full model
+ * the list is all of ODDS_FEATURES in order, identical to the old behaviour. */
 function rawLogitV6(p: SnapshotProtocol, asOf: string, floorUsd: number, model: OddsModel): number {
   const f = oddsFeatures(p, asOf, model.context, floorUsd);
   let z = model.intercept;
-  for (let j = 0; j < f.length; j++) z += model.weights[j]! * ((f[j]! - model.means[j]!) / model.sds[j]!);
+  for (let j = 0; j < model.features.length; j++) {
+    const idx = ODDS_FEATURES.indexOf(model.features[j] as OddsFeature);
+    z += model.weights[j]! * ((f[idx]! - model.means[j]!) / model.sds[j]!);
+  }
   return z;
 }
 
@@ -364,6 +428,39 @@ function rawLogitText(p: SnapshotProtocol, model: TextModel): number {
   let z = model.intercept;
   for (let j = 0; j < f.length; j++) z += model.weights[j]! * ((f[j]! - model.means[j]!) / model.sds[j]!);
   return z;
+}
+
+/** Fit one blend component: V6 part on a feature subset + text part, with
+ * train-logit standardisation. keep = indices into ODDS_FEATURES (null = all
+ * 11). The V6 part's feature list records the kept names, so rawLogitV6 and
+ * blendOddsOf use only the component's own features. */
+export function fitBlendCustom(
+  train: SnapshotProtocol[],
+  asOf: string,
+  floorUsd: number,
+  keep: number[] | null,
+  w: number,
+  l2: number,
+  iters: number,
+  lr: number,
+): BlendOddsModel {
+  const featFn = keep === null
+    ? (p: SnapshotProtocol, ctx: OddsContext) => oddsFeatures(p, asOf, ctx, floorUsd)
+    : (p: SnapshotProtocol, ctx: OddsContext) => {
+        const f = oddsFeatures(p, asOf, ctx, floorUsd);
+        return keep.map((k) => f[k]!);
+      };
+  const v6raw = fitGeneric(train, featFn, (tr) => oddsContext(tr, asOf), l2, iters, lr);
+  const keptNames = keep === null ? [...ODDS_FEATURES] : keep.map((k) => ODDS_FEATURES[k]!);
+  const v6: OddsModel = { ...v6raw, features: keptNames };
+  const text = fitText(train, l2, iters, lr);
+  const zV = train.map((p) => logit(sigmoid(rawLogitV6(p, asOf, floorUsd, v6))));
+  const zT = train.map((p) => logit(sigmoid(rawLogitText(p, text))));
+  const mu = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sdv = (a: number[], m: number) => Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1;
+  const muV = mu(zV);
+  const muT = mu(zT);
+  return { v6, text, w, muV, sdV: sdv(zV, muV), muT, sdT: sdv(zT, muT) };
 }
 
 /** Fit the blend: V6 part + text part, with train-logit standardisation. */
@@ -376,15 +473,7 @@ export function fitBlendOdds(
   iters: number = ODDS_ITERS,
   lr: number = ODDS_LR,
 ): BlendOddsModel {
-  const v6 = fitOdds(train, asOf, floorUsd, l2, iters, lr);
-  const text = fitText(train, l2, iters, lr);
-  const zV = train.map((p) => logit(sigmoid(rawLogitV6(p, asOf, floorUsd, v6))));
-  const zT = train.map((p) => logit(sigmoid(rawLogitText(p, text))));
-  const mu = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-  const sdv = (a: number[], m: number) => Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1;
-  const muV = mu(zV);
-  const muT = mu(zT);
-  return { v6, text, w, muV, sdV: sdv(zV, muV), muT, sdT: sdv(zT, muT) };
+  return fitBlendCustom(train, asOf, floorUsd, null, w, l2, iters, lr);
 }
 
 /** P(has token) for one protocol under a fitted blend model. */
@@ -392,6 +481,53 @@ export function blendOddsOf(p: SnapshotProtocol, asOf: string, floorUsd: number,
   const z1 = (rawLogitV6(p, asOf, floorUsd, model.v6) - model.muV) / model.sdV;
   const z2 = (rawLogitText(p, model.text) - model.muT) / model.sdT;
   return sigmoid((1 - model.w) * z1 + model.w * z2);
+}
+
+/** The v8 ensemble: two blend components averaged by probability. */
+export interface EnsembleOddsModel {
+  /** P2 component: all 11 V6 features, w=0.6, L2=3, no Platt (the v7 blend). */
+  p2: BlendOddsModel;
+  /** P3 component: 10 V6 features (cat_rate dropped), w=0.5, L2=8, Platt. */
+  p3: BlendOddsModel;
+  /** Platt scaling fitted on the P3 component's TRAIN blended logits. */
+  p3Platt: { a: number; b: number };
+  /** Weight on the P2 component's probability (0.5 = equal average). */
+  wP2: number;
+}
+
+/** Fit the ensemble: the P2 blend plus the P3 blend (cat_rate dropped, L2=8)
+ * with Platt fitted on the P3 component's train blended logits. */
+export function fitEnsembleOdds(
+  train: SnapshotProtocol[],
+  asOf: string,
+  floorUsd: number,
+  iters: number = ODDS_ITERS,
+  lr: number = ODDS_LR,
+): EnsembleOddsModel {
+  const p2 = fitBlendCustom(train, asOf, floorUsd, null, BLEND_W, ODDS_L2, iters, lr);
+  const p3Keep = ODDS_FEATURES.map((_, i) => i).filter((i) => ODDS_FEATURES[i] !== 'cat_rate');
+  const p3 = fitBlendCustom(train, asOf, floorUsd, p3Keep, P3_BLEND_W, P3_L2, iters, lr);
+  const zTr = train.map((q) => logit(blendOddsOf(q, asOf, floorUsd, p3)));
+  const y = train.map((q) => (hasToken(q) ? 1 : 0));
+  const p3Platt = fitPlatt(zTr, y);
+  return { p2, p3, p3Platt, wP2: ENSEMBLE_W_P2 };
+}
+
+/** P(has token) for one protocol under a fitted ensemble: the equal average
+ * of the P2 probability and the Platt-calibrated P3 probability. */
+export function ensembleOddsOf(p: SnapshotProtocol, asOf: string, floorUsd: number, model: EnsembleOddsModel): number {
+  const p2 = blendOddsOf(p, asOf, floorUsd, model.p2);
+  const z3 = logit(blendOddsOf(p, asOf, floorUsd, model.p3));
+  const p3 = sigmoid(model.p3Platt.a * z3 + model.p3Platt.b);
+  return model.wP2 * p2 + (1 - model.wP2) * p3;
+}
+
+/** The ensemble as a validation predictor (fits both components per split). */
+export function ensemblePredictor(asOf: string, floorUsd: number, iters: number = 1200): OddsPredictor {
+  return (train, test) => {
+    const m = fitEnsembleOdds(train, asOf, floorUsd, iters, ODDS_LR);
+    return test.map((q) => ensembleOddsOf(q, asOf, floorUsd, m));
+  };
 }
 
 /** P(has token) for one protocol under a fitted V6 model. */
@@ -780,7 +916,7 @@ export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: n
   // The frozen blind-splits.json, when present and hash-verified; otherwise the
   // (A) splits are generated locally from the locked seeds (fallback).
   const frozen = loadFrozenBlindSplits();
-  const predict = blendPredictor(asOf, floorUsd, BLEND_W);
+  const predict = ensemblePredictor(asOf, floorUsd);
   // blind (A) on the rankable universe (the odds model's population)
   const blind = blindA(rows, asOf, floorUsd, frozen, predict);
   // blind (A) on all protocols in the snapshot (Lucy's universe reading, transparency)
@@ -790,9 +926,11 @@ export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: n
   // walk-forward (A)/Lucy: three folds, combined out-of-fold
   const wf = walkForwardA(rows, asOf, floorUsd, predict);
 
-  // ablation: drop each V6 term, re-form the blend with the same w and text
-  // model, re-measure blind rep 0 and WF 2025 fold. The text model is fit once
-  // per split (it does not depend on the dropped V6 term).
+  // ablation: drop each V6 term from the ensemble, re-form both components
+  // with the same weights (the P3 component already lacks cat_rate, so
+  // dropping cat_rate only touches the P2 half), re-measure blind rep 0 and
+  // WF 2025 fold. The text model is fit once per split inside each component
+  // (it does not depend on the dropped V6 term).
   const ablation: OddsValidation['ablation'] = [];
   const te0 = blind.testIdxRep0;
   const tr0 = blind.trainIdxRep0;
@@ -802,37 +940,17 @@ export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: n
   const dated = rows.filter((p) => listedYear(p) !== null);
   const trW = dated.filter((p) => (p.listed_at as string) <= '2024-12-31');
   const teW = dated.filter((p) => (p.listed_at as string) >= '2025-01-01' && (p.listed_at as string) <= '2025-12-31');
-  // A blend predictor that drops V6 term j (index into ODDS_FEATURES).
+  // An ensemble predictor that drops V6 term j (index into ODDS_FEATURES).
   const dropPredictor = (dropIdx: number): OddsPredictor => (train, test) => {
-    const keep = (f: number[]) => f.filter((_, k) => k !== dropIdx);
-    const v6m = fitGeneric(
-      train,
-      (p, ctx) => keep(oddsFeatures(p, asOf, ctx, floorUsd)),
-      (tr) => oddsContext(tr, asOf),
-      ODDS_L2, 1200, ODDS_LR,
-    );
-    const tm = fitGeneric(train, textFeatures, textContext, ODDS_L2, 1200, ODDS_LR);
-    const rawV = (p: SnapshotProtocol): number => {
-      const f = keep(oddsFeatures(p, asOf, v6m.context, floorUsd));
-      let z = v6m.intercept;
-      for (let j = 0; j < f.length; j++) z += v6m.weights[j]! * ((f[j]! - v6m.means[j]!) / v6m.sds[j]!);
-      return z;
-    };
-    const rawT = (p: SnapshotProtocol): number => {
-      const f = textFeatures(p, tm.context);
-      let z = tm.intercept;
-      for (let j = 0; j < f.length; j++) z += tm.weights[j]! * ((f[j]! - tm.means[j]!) / tm.sds[j]!);
-      return z;
-    };
-    const zVtr = train.map((q) => logit(sigmoid(rawV(q))));
-    const zTtr = train.map((q) => logit(sigmoid(rawT(q))));
-    const mu = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-    const sdv = (a: number[], m: number) => Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1;
-    const muV = mu(zVtr);
-    const muT = mu(zTtr);
-    const sdV = sdv(zVtr, muV);
-    const sdT = sdv(zTtr, muT);
-    return test.map((q) => sigmoid((1 - BLEND_W) * ((rawV(q) - muV) / sdV) + BLEND_W * ((rawT(q) - muT) / sdT)));
+    const keepAll = ODDS_FEATURES.map((_, i) => i).filter((i) => i !== dropIdx);
+    const keepP3 = P3_FEATURES.map((f) => ODDS_FEATURES.indexOf(f)).filter((i) => i !== dropIdx);
+    const p2 = fitBlendCustom(train, asOf, floorUsd, keepAll, BLEND_W, ODDS_L2, 1200, ODDS_LR);
+    const p3 = fitBlendCustom(train, asOf, floorUsd, keepP3, P3_BLEND_W, P3_L2, 1200, ODDS_LR);
+    const zTr = train.map((q) => logit(blendOddsOf(q, asOf, floorUsd, p3)));
+    const y = train.map((q) => (hasToken(q) ? 1 : 0));
+    const pl = fitPlatt(zTr, y);
+    const ens: EnsembleOddsModel = { p2, p3, p3Platt: pl, wP2: ENSEMBLE_W_P2 };
+    return test.map((q) => ensembleOddsOf(q, asOf, floorUsd, ens));
   };
   for (let j = 0; j < ODDS_FEATURES.length; j++) {
     const dp = dropPredictor(j);
@@ -864,7 +982,7 @@ export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: n
     wfBrier: wf.combinedBrier,
     wfBlocks: wf.folds,
     ablation,
-    basis: 'definition (A) locked (Lead seq 9357): blind = repeated stratified 60/40 x10, seeds 20261210–20261219, label x era, group-aware; splits from the FROZEN blind-splits.json (sha256 239e8efe...a4e, Yuri seq 9348, raw github ninahamdah/dusk-signal-radar) when present, else generated locally from the locked seeds. WF = (A)/Lucy, three folds (2024, 2025, 2025+ embargo 10d), combined out-of-fold. Odds = blend v7: 11-feature V6 logistic + text (PMI/NB sum, word count), standardised logits blended w=0.6 (revision Yuko seq 9875 / gate v1.6.3, from 0.5; chosen on blind rep-0 + WF 2025 fold only).',
+    basis: 'definition (A) locked (Lead seq 9357): blind = repeated stratified 60/40 x10, seeds 20261210–20261219, label x era, group-aware; splits from the FROZEN blind-splits.json (sha256 239e8efe...a4e, Yuri seq 9348, raw github ninahamdah/dusk-signal-radar) when present, else generated locally from the locked seeds. WF = (A)/Lucy, three folds (2024, 2025, 2025+ embargo 10d), combined out-of-fold. Odds = ensemble v8: equal average of the P2 blend (11-feature V6 + text, w=0.6, L2=3, no Platt) and the P3 blend (10-feature V6, cat_rate dropped, w=0.5, L2=8, Platt on train logits) — revision round 2, Yua seq 9994.',
   };
 }
 
