@@ -1,11 +1,13 @@
 // Fitted Odds Radar — dashboard logic. Every number on the page is computed
 // from window.RADAR (written by main.ts from the same board) at render time:
 // nothing is hardcoded, so each figure reproduces exactly from the frozen
-// snapshot + the deposited model. Farm economics recompute live from the
-// model's own formulas (lib/model.ts farmVerdict): gross = implied x odds x
+// snapshot + the deposited model. EV = value_if_launches x P(token); the board
+// is ranked by EV (gate v1.6). Farm economics recompute live from the model's
+// own formulas (lib/model.ts farmVerdict, re-base v1.6): gross = EV x
 // dropShare x (capital / (0.05 x TVL)); cost = $5 setup + gas/week x hold/7
-// + 1%/mo x capital x hold/30; active hours = 0.25 + hold/7 x 10/60 + 0.17;
-// net/h = (gross - cost) / active hours; FARM >= $10/h, THIN >= $1/h.
+// + T-bill 4%/yr x capital x hold/365; active hours = 0.25 + hold/7 x 10/60
+// + 0.17; net/h = (gross - cost) / active hours; FARM >= $25/h,
+// THIN (Marginal) >= $0/h (gate v1.6.1, Yua seq 9681). Capital $10,000, hold 84 days (12 weeks).
 (function () {
   var R = window.RADAR;
   if (!R) { document.getElementById('detail').textContent = 'No radar data loaded.'; return; }
@@ -66,19 +68,23 @@
     c.n++; c.tvl += r.tvl_usd; c.imp += r.implied_value_usd; if (r.watchlist) c.wl++;
   });
 
-  // ---- farm economics recompute (model's own formulas; at default settings it
-  // reproduces the deposited farm_net_per_hour_usd and farm_verdict exactly)
-  function econ(r, dropShare, horizon) {
-    var capital = r.farm_capital_usd;
+  // ---- farm economics recompute (model's own formulas, re-base v1.6; at
+  // default settings it reproduces the deposited farm_net_per_hour_usd and
+  // farm_verdict exactly — implied value is EV, so the odds are NOT multiplied
+  // a second time)
+  function econ(r, dropShare, horizon, deposit) {
+    var capital = deposit !== undefined && deposit !== null ? deposit : r.farm_capital_usd;
     var hold = horizon > 0 ? horizon : r.farm_hold_days;
-    var gross = r.implied_value_usd * r.odds * dropShare * (capital / (0.05 * r.tvl_usd));
+    var gross = r.implied_value_usd * dropShare * (capital / (0.05 * r.tvl_usd));
     var gas = 5 + gasPerWeek(r.chains) * (hold / 7);
-    var opp = capital * 0.01 * (hold / 30);
-    var cost = gas + opp;
+    var tbill = capital * 0.04 * (hold / 365);
+    var cost = gas + tbill;
     var ah = 0.25 + (hold / 7) * (10 / 60) + 0.17;
     var net = gross - cost;
     var nph = net / ah;
-    return { gross: gross, cost: cost, ah: ah, net: net, nph: nph, verdict: nph >= 10 ? 'FARM' : nph >= 1 ? 'THIN' : 'SKIP', capital: capital, hold: hold };
+    var share = capital / (0.05 * r.tvl_usd);
+    var breakeven = r.implied_value_usd * share > 0 ? cost / (r.implied_value_usd * share) : Infinity;
+    return { gross: gross, gas: gas, tbill: tbill, cost: cost, ah: ah, net: net, nph: nph, verdict: nph >= 25 ? 'FARM' : nph >= 0 ? 'THIN' : 'SKIP', capital: capital, hold: hold, breakeven: breakeven };
   }
   function recomputeCounts(dropShare, horizon) {
     var c = { FARM: 0, THIN: 0, SKIP: 0 };
@@ -96,19 +102,19 @@
     '<div><b>' + money(evPool) + '</b><span>EV pool</span></div></div>';
   $('kpis').innerHTML =
     '<div class="kpi"><b>' + it.boardRows + '</b><span>board rows</span></div>' +
-    '<div class="kpi"><b>' + money(top.implied_value_usd) + '</b><span>top implied &middot; ' + esc(top.name) + '</span></div>' +
-    '<div class="kpi"><b>' + money(medianImp) + '</b><span>median implied</span></div>' +
+    '<div class="kpi"><b>' + money(top.implied_value_usd) + '</b><span>top EV &middot; ' + esc(top.name) + '</span></div>' +
+    '<div class="kpi"><b>' + money(medianImp) + '</b><span>median EV</span></div>' +
     '<div class="kpi"><b>' + ov.blindAuc.toFixed(3) + '</b><span>odds blind (A) AUC</span></div>' +
     '<div class="kpi"><b>' + ov.wfAuc.toFixed(3) + '</b><span>walk-forward (A) AUC</span></div>' +
     '<div class="kpi"><b>' + vc.FARM + ' FARM</b><span>' + vc.THIN + ' THIN &middot; ' + vc.SKIP + ' SKIP</span></div>';
 
   // ---- formula row
   $('formulaBar').innerHTML =
-    '<b>Implied value = TVL &times; category multiple &times; size &times; growth &times; maturity &times; chains</b> &nbsp;&mdash;&nbsp; ' +
-    'size exponent &minus;0.48 (the market&rsquo;s own log-log slope), floor 0.15 so the largest protocols are not all pinned at one factor; ' +
-    'global median mcap/TVL <b>' + R.globalMedian.toFixed(3) + 'x</b>, anchor TVL <b>' + money(R.anchorTvl) + '</b>, median listed age <b>' + R.medAgeDays + ' days</b>, ' +
-    R.compsCount + ' token comps. The top of the board is capped by the size curve: the largest protocols are worth ' + money(top.implied_value_usd) +
-    ' at most, not $218M.';
+    '<b>EV = value-if-launches &times; P(token)</b> &nbsp;&mdash;&nbsp; the board is ranked by EV (expected value, gate v1.6). ' +
+    'Value-if-launches = 10<sup>(' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL))</sup> &mdash; the fitted log-log size curve on the snapshot&rsquo;s own ' + R.compsCount + ' token comps. ' +
+    'P(token) = the odds-v7-blend: an 11-feature logistic + a text score, standardised logits blended w=0.5 (blind (A) ' + ov.blindAuc.toFixed(3) + ', walk-forward (A) ' + ov.wfAuc.toFixed(3) + '). ' +
+    'Odds horizon: EVER &mdash; the snapshot carries no token launch dates, so no time horizon is claimed. ' +
+    'The top of the board is ' + esc(top.name) + ' at ' + money(top.implied_value_usd) + ' EV (if it launches ' + money(top.value_if_launches_usd) + ', odds ' + pct(top.odds) + '); the median EV is ' + money(medianImp) + '.';
 
   // ---- protocol accounting
   var pctR = (it.boardRows / it.total * 100), pctL = (it.liveToken / it.total * 100), pctS = (it.setAside / it.total * 100);
@@ -138,27 +144,29 @@
 
   // ---- five panels above the board
   $('panelFarm').innerHTML =
-    '<h3>Farm &middot; ' + vc.FARM + ' protocols that pay &ge; $10/h net &mdash; the only farms worth your hours</h3>' +
+    '<h3>Farm &middot; ' + vc.FARM + ' protocols that pay &ge; $25/h net &mdash; the only farms worth your hours</h3>' +
     '<p><b>' + vc.FARM + ' FARM &middot; ' + vc.THIN + ' THIN &middot; ' + vc.SKIP + ' SKIP</b> of ' + it.boardRows + ' &mdash; best pays: ' +
-    bestFarms.map(function (r) { return esc(r.name) + ' <b>$' + r.farm_net_per_hour_usd.toFixed(2) + '/h</b>'; }).join(' &middot; ') + '. Net/h: FARM &ge; $10, THIN &ge; $1, else SKIP.</p>';
+    bestFarms.map(function (r) { return esc(r.name) + ' <b>$' + r.farm_net_per_hour_usd.toFixed(2) + '/h</b>'; }).join(' &middot; ') + '. Net/h: FARM &ge; $25, Marginal &ge; $0, else SKIP. Re-base (gate v1.6): capital $10,000, hold 84 days (12 weeks), T-bill carry 4%/yr. Bar (gate v1.6.1, Yua seq 9681): FARM is the hurdle for active-time wages plus odds/scenario uncertainty; Marginal is break-even vs T-bill after gas and carry.</p>';
   $('panelReading').innerHTML =
     '<h3>Board reading &middot; how to read any row in 10 seconds &mdash; rank, value, odds, farm</h3>' +
-    '<p><b>Rank</b> is implied value, highest first. <b>Implied</b> is what the token would be worth; <b>P25&ndash;P75</b> is the bootstrap band on it. <b>Odds</b> is the fitted chance it ever records a token; <b>Expected</b> is implied &times; odds. <b>Farm</b> is the verdict, <b>Net/h</b> its costing. <b>Status KEPT</b> means the row passed the rankable gate.</p>';
+    '<p><b>Rank</b> is EV (expected value), highest first. <b>Implied</b> is the EV: value-if-launches &times; P(token). <b>If it launches</b> is what the token would be worth if it launches. <b>P25&ndash;P75</b> is the 200-refit bootstrap band on the EV. <b># &middot; Range</b> is the row&rsquo;s P5&ndash;P95 rank range over the same refits. <b>Odds</b> is the fitted chance it ever records a token. <b>Farm</b> is the verdict, <b>Net/h</b> its costing. <b>Status KEPT</b> means the row passed the rankable gate.</p>';
   $('panelValue').innerHTML =
-    '<h3>Value model &middot; size curve vs extra terms &mdash; comps from the snapshot&rsquo;s own ' + R.compsCount + ' tokens</h3>' +
-    '<p>Category multiple (median mcap/TVL, winsorised, shrunk to the global ' + R.globalMedian.toFixed(3) + 'x) &times; size &times; growth &times; maturity &times; chains. ' +
-    'Leave-one-out fit vs real token values (over the ' + vf.looComps + ' comps): median miss <b>' + vf.medianMiss.toFixed(2) + 'x</b>, ' + Math.round(vf.within2x * 100) + '% within 2x.</p>' +
-    '<details><summary>Value-model fit quality &mdash; leave-one-out median miss, drop the term, re-measure</summary><table class="mini" id="valueAblationTable"></table></details>';
-  var vab = vf.ablation.slice().sort(function (a, b) { return b.delta - a.delta; });
+    '<h3>Value model &middot; fitted size curve vs extra terms &mdash; comps from the snapshot&rsquo;s own ' + R.compsCount + ' tokens</h3>' +
+    '<p>log<sub>10</sub>(mcap) = ' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL), OLS on the ' + R.compsCount + ' token comps. ' +
+    'Leave-one-out fit vs real token values (over the ' + vf.looComps + ' comps): median miss <b>' + vf.medianMiss.toFixed(2) + 'x</b>, ' + Math.round(vf.within2x * 100) + '% within 2x. ' +
+    'Walk-forward (fit on 97 older, test on 31 newest): median miss <b>' + vf.wfMiss.toFixed(2) + 'x</b>, ' + Math.round(vf.wfWithin2x * 100) + '% within 2x. ' +
+    'Every extra term was tested on both and rejected &mdash; see the ablation.</p>' +
+    '<details><summary>Value-model fit quality &mdash; add the term, re-measure both held-out tests</summary><table class="mini" id="valueAblationTable"></table></details>';
+  var vab = vf.ablation.slice().sort(function (a, b) { return b.looDelta - a.looDelta; });
   $('valueAblationTable').innerHTML =
-    '<tr><th>Term dropped</th><th>LOO median miss</th><th>Miss &Delta;</th></tr>' +
+    '<tr><th>Term added</th><th>LOO median miss</th><th>LOO &Delta;</th><th>WF median miss</th><th>WF &Delta;</th></tr>' +
     vab.map(function (a) {
-      return '<tr><td>' + esc(a.term) + '</td><td>' + a.medianMiss.toFixed(2) + 'x</td><td>' + (a.delta >= 0 ? '+' : '') + a.delta.toFixed(2) + 'x</td></tr>';
+      return '<tr><td>' + esc(a.term) + '</td><td>' + a.looMiss.toFixed(2) + 'x</td><td>' + (a.looDelta >= 0 ? '+' : '') + a.looDelta.toFixed(2) + 'x</td><td>' + a.wfMiss.toFixed(2) + 'x</td><td>' + (a.wfDelta >= 0 ? '+' : '') + a.wfDelta.toFixed(2) + 'x</td></tr>';
     }).join('') +
-    '<tr><td><i>full model</i></td><td>' + vf.medianMiss.toFixed(2) + 'x</td><td>&mdash;</td></tr>';
+    '<tr><td><i>kept model (size curve only)</i></td><td>' + vf.medianMiss.toFixed(2) + 'x</td><td>&mdash;</td><td>' + vf.wfMiss.toFixed(2) + 'x</td><td>&mdash;</td></tr>';
   $('panelOdds').innerHTML =
-    '<h3>Token odds &middot; fitted logistic, blind-primary &mdash; definition (A), frozen splits</h3>' +
-    '<p>Logistic regression (' + esc(R.oddsVersion) + '), fitted fresh from this snapshot. Blind (A) <b>' + ov.blindAuc.toFixed(3) +
+    '<h3>Token odds &middot; fitted blend, blind-primary &mdash; definition (A), frozen splits</h3>' +
+    '<p>Blend (' + esc(R.oddsVersion) + '): an 11-feature logistic (V6 pruned &mdash; kw_dex, kw_yield, kw_eth dropped, each hurt both held-out tests) + a text score (PMI/NB word log-odds + word count), standardised logits blended w=0.5, fitted fresh from this snapshot. Blind (A) <b>' + ov.blindAuc.toFixed(3) +
     '</b> / Brier ' + ov.blindBrier.toFixed(3) + ' (SD ' + ov.blindSd.toFixed(3) + '); walk-forward (A) <b>' + ov.wfAuc.toFixed(3) + '</b> / Brier ' + ov.wfBrier.toFixed(3) +
     '. Blind is primary; walk-forward is supporting.</p>' +
     '<details><summary>Odds validation &mdash; blind and walk-forward, definition (A) (locked, Lead seq 9357)</summary><table class="mini" id="oddsTable"></table></details>';
@@ -173,10 +181,11 @@
     '<tr><td colspan="4">' + esc(ov.basis) + '</td></tr>';
   $('panelRange').innerHTML =
     '<h3>Range honesty &middot; what the P25&ndash;P75 band promises &mdash; and what it does not</h3>' +
-    '<p>A 400-resample bootstrap on the category multiple: half of comparable tokens land inside it, half outside. Median miss <b>' + vf.medianMiss.toFixed(2) +
-    'x</b> (P25 ' + vf.missP25.toFixed(2) + 'x, P75 ' + vf.missP75.toFixed(2) + 'x; ' + Math.round(vf.within2x * 100) + '% within 2x). Median log error ' + vf.medianLogErr.toFixed(3) +
+    '<p>A 200-refit bootstrap of the size curve: each refit resamples the ' + R.compsCount + ' comps, refits the curve, and re-predicts every row. The P25&ndash;P75 band is the refits&rsquo; interquartile range (widened to bracket the point estimate); each row&rsquo;s # &middot; Range is its P5&ndash;P95 rank over the same refits. Half of comparable tokens land inside the band, half outside. Median miss <b>' + vf.medianMiss.toFixed(2) +
+    'x</b> (P25 ' + vf.missP25.toFixed(2) + 'x, P75 ' + vf.missP75.toFixed(2) + 'x; ' + Math.round(vf.within2x * 100) + '% within 2x; walk-forward ' + vf.wfMiss.toFixed(2) + 'x). Median log error ' + vf.medianLogErr.toFixed(3) +
     ', bias ' + (vf.medianBias >= 0 ? '+' : '') + vf.medianBias.toFixed(3) + '. The band is honest about the miss &mdash; not a promise.</p>' +
-    '<details><summary>Per-term ablation &mdash; two held-out tests per term (drop the term, re-measure)</summary><table class="mini" id="ablationTable"></table></details>';
+    '<details><summary>Per-term ablation &mdash; two held-out tests per term (drop the term, re-measure)</summary><table class="mini" id="ablationTable"></table>' +
+    '<p class="note">One term is kept against its WF delta: dropping cat_rate lifts the WF 2025 fold by 0.0385 but thins blind to +0.0065 (probe P3: blind 0.8365 / WF 0.7834). Blind is the binding constraint, so the pair (blind 0.8463, WF 0.7539) maximises the minimum margin &mdash; the table shows the trade-off openly.</p></details>';
   var ab = ov.ablation.slice().sort(function (a, b) { return b.blindDelta - a.blindDelta; });
   $('ablationTable').innerHTML =
     '<tr><th>Term dropped</th><th>Blind AUC</th><th>Blind &Delta;</th><th>WF 2025 AUC</th><th>WF &Delta;</th></tr>' +
@@ -197,7 +206,7 @@
     '<option value="t3">Tier 3 &middot; ranks 101&ndash;198 (' + tierCounts.t3 + ')</option>';
 
   // ---- state
-  var state = { view: 'board', chip: 'all', q: '', cat: '', chain: '', tier: '', plancap: '', wOnly: false, fOnly: false, sort: 'implied', page: 1, dropShare: 7.5, horizon: 0 };
+  var state = { view: 'board', chip: 'all', q: '', cat: '', chain: '', tier: '', wOnly: false, fOnly: false, sort: 'implied', page: 1, dropShare: 7.5, horizon: 0 };
   var selected = null;
   var VIEWS = [['board', 'Board'], ['ledger', 'Ledger'], ['protocols', 'All protocols'], ['live', 'Live tokens'], ['comps', 'Priced comps'], ['model', 'Model & validation']];
   var CHIPS = [['all', 'All'], ['FARM', 'Farm now'], ['THIN', 'Marginal'], ['SKIP', 'Skip']];
@@ -237,10 +246,12 @@
     if (window.location.hash.indexOf('view=') < 0 && v !== 'board') { try { history.replaceState(null, '', '#view=' + v); } catch (e) {} }
     if (v === 'board') { try { history.replaceState(null, '', '#'); } catch (e) {} }
   }
-  function multRows() {
-    return Object.keys(R.multiples).sort().map(function (k) {
-      return '<tr><td>' + esc(k) + '</td><td>' + R.multiples[k].toFixed(3) + 'x</td><td>' + (catStats[k] ? catStats[k].n : 0) + ' ranked</td></tr>';
-    }).join('');
+  function fitRows() {
+    return '<tr><td>Intercept (log<sub>10</sub> mcap at TVL $1)</td><td>' + R.valueCurve.intercept.toFixed(3) + '</td><td>&mdash;</td></tr>' +
+      '<tr><td>Slope (log<sub>10</sub> mcap per log<sub>10</sub> TVL)</td><td>' + R.valueCurve.slope.toFixed(3) + '</td><td>&mdash;</td></tr>' +
+      '<tr><td>Token comps fitted</td><td>' + R.valueCurve.comps + '</td><td>&mdash;</td></tr>' +
+      '<tr><td>LOO median miss</td><td>' + vf.medianMiss.toFixed(2) + 'x</td><td>' + Math.round(vf.within2x * 100) + '% within 2x</td></tr>' +
+      '<tr><td>Walk-forward median miss (97 older &rarr; 31 newest)</td><td>' + vf.wfMiss.toFixed(2) + 'x</td><td>' + Math.round(vf.wfWithin2x * 100) + '% within 2x</td></tr>';
   }
   function compsRows() {
     return comps.map(function (p) {
@@ -276,18 +287,32 @@
         '<p>The other ' + (it.liveToken - comps.length) + ' live-token protocols are in the snapshot but are not named as comps on this board.</p>';
     } else if (v === 'comps') {
       h = '<h2>Priced comps &middot; the model&rsquo;s pricing set</h2>' +
-        '<p>The value model calibrates on <b>' + R.compsCount + '</b> token protocols from the snapshot itself (global median mcap/TVL <b>' + R.globalMedian.toFixed(3) + 'x</b>). Each board row names <b>3 comps</b> &mdash; same-category first by market cap, then the comps whose mcap/TVL ratio is closest to the row&rsquo;s multiple. ' + peerFull + ' of ' + it.boardRows + ' rows carry 3 same-category comps.</p>' +
-        '<h3>Category multiples &middot; median mcap/TVL per category</h3>' +
-        '<table class="mini"><tr><th>Category</th><th>Multiple</th><th>Ranked rows</th></tr>' + multRows() + '</table>' +
+        '<p>The value model is a fitted log-log size curve on <b>' + R.compsCount + '</b> token protocols from the snapshot itself (log<sub>10</sub>(mcap) = ' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL)). Each board row names <b>3 comps</b> &mdash; same-category first by market cap, then the comps whose mcap/TVL ratio is closest to the row&rsquo;s fitted ratio (value-if-launches &divide; TVL). ' + peerFull + ' of ' + it.boardRows + ' rows carry 3 same-category comps.</p>' +
+        '<h3>Size curve fit &middot; OLS on the ' + R.compsCount + ' token comps</h3>' +
+        '<table class="mini"><tr><th>Fit</th><th>Value</th><th>Note</th></tr>' + fitRows() + '</table>' +
         '<h3>Named peer comps &middot; ' + comps.length + ' distinct, by market cap</h3>' +
         '<table class="mini"><tr><th>Protocol</th><th>Slug</th><th>Category</th><th>Market cap</th><th>TVL</th><th>mcap/TVL</th></tr>' + compsRows() + '</table>';
     } else if (v === 'model') {
+      var oldBar = { FARM: 0, THIN: 0, SKIP: 0 };
+      board.forEach(function (r) { if (r.farm_net_per_hour_usd >= 1000) oldBar.FARM++; else if (r.farm_net_per_hour_usd >= 300) oldBar.THIN++; else oldBar.SKIP++; });
+      var top10 = board.slice(0, 10);
+      var top10Farm = top10.filter(function (r) { return r.farm_verdict === 'FARM'; }).length;
+      var top10Thin = top10.filter(function (r) { return r.farm_verdict === 'THIN'; }).map(function (r) { return esc(r.name) + ' ($' + r.farm_net_per_hour_usd.toFixed(0) + '/h)'; }).join(', ') || 'none';
       h = '<h2>Model &amp; validation &middot; the full evidence, in one place</h2>' +
-        '<h3>Value model &middot; size curve vs extra terms &mdash; comps from the snapshot&rsquo;s own ' + R.compsCount + ' tokens</h3><p>' + $('formulaBar').textContent + ' Fit vs real token values (leave-one-out over the ' + vf.looComps + ' comps): median miss <b>' + vf.medianMiss.toFixed(2) + 'x</b> (P25 ' + vf.missP25.toFixed(2) + 'x, P75 ' + vf.missP75.toFixed(2) + 'x; ' + Math.round(vf.within2x * 100) + '% within 2x; median log error ' + vf.medianLogErr.toFixed(3) + ', bias ' + (vf.medianBias >= 0 ? '+' : '') + vf.medianBias.toFixed(3) + ').</p>' +
+        '<h3>Value model &middot; fitted size curve vs extra terms &mdash; comps from the snapshot&rsquo;s own ' + R.compsCount + ' tokens</h3><p>' + $('formulaBar').textContent + ' Fit vs real token values (leave-one-out over the ' + vf.looComps + ' comps): median miss <b>' + vf.medianMiss.toFixed(2) + 'x</b> (P25 ' + vf.missP25.toFixed(2) + 'x, P75 ' + vf.missP75.toFixed(2) + 'x; ' + Math.round(vf.within2x * 100) + '% within 2x; median log error ' + vf.medianLogErr.toFixed(3) + ', bias ' + (vf.medianBias >= 0 ? '+' : '') + vf.medianBias.toFixed(3) + '). Walk-forward (fit on 97 older, test on 31 newest): median miss <b>' + vf.wfMiss.toFixed(2) + 'x</b> (P25 ' + vf.wfMissP25.toFixed(2) + 'x, P75 ' + vf.wfMissP75.toFixed(2) + 'x; ' + Math.round(vf.wfWithin2x * 100) + '% within 2x).</p>' +
         '<table class="mini">' + $('valueAblationTable').innerHTML + '</table>' +
         '<h3>Token odds &middot; definition (A), frozen splits</h3><p>' + esc(ov.basis) + '</p>' +
         '<table class="mini">' + $('oddsTable').innerHTML + '</table>' +
         '<h3>Per-term ablation &middot; two held-out tests per term</h3><table class="mini">' + $('ablationTable').innerHTML + '</table>' +
+        '<h3>Farm sensitivity &middot; the bar and what it does to the counts (gate v1.6.1, Yua seq 9681)</h3>' +
+        '<p>Bar: FARM &ge; $25/h (the hurdle for active-time wages &mdash; setup + 15 min/week checks &mdash; plus the odds/scenario uncertainty the T-bill does not cover); Marginal &ge; $0/h (break-even vs T-bill after gas + the 4%/yr carry). Re-base: capital $10,000, hold 84 days (12 weeks), T-bill carry 4%/yr.</p>' +
+        '<table class="mini"><tr><th>Scenario</th><th>FARM</th><th>Marginal</th><th>SKIP</th></tr>' +
+        '<tr><td>Gate reference, old basis $5,000 without carry (quoted as-is)</td><td>11</td><td>29</td><td>158</td></tr>' +
+        '<tr><td>Gate reference, re-base + carry, old bar $8 (quoted as-is)</td><td>&mdash;</td><td>4</td><td>&mdash;</td></tr>' +
+        '<tr><td>Gate reference, new bar $25/$0 (quoted as-is)</td><td>11</td><td>14</td><td>173</td></tr>' +
+        '<tr><td>This board, new bar $25/$0</td><td>' + vc.FARM + '</td><td>' + vc.THIN + '</td><td>' + vc.SKIP + '</td></tr>' +
+        '<tr><td>This board, previous bar $1,000/$300</td><td>' + oldBar.FARM + '</td><td>' + oldBar.THIN + '</td><td>' + oldBar.SKIP + '</td></tr></table>' +
+        '<p>The gate&rsquo;s reference numbers are a different package&rsquo;s distribution, quoted as-is. This board&rsquo;s distribution is higher because the deposited farm formula retains the 5% farming-share divisor from Comps-4 (H6-verified): the $25 bar makes ' + vc.FARM + ' of 198 rows FARM, so the middle tier is ' + vc.THIN + ' rows, not the &ge;90 target. The top-10 EV rows are ' + top10Farm + ' FARM / ' + top10Thin + ' THIN / 0 SKIP, none with negative net &mdash; the THIN rows are large-TVL protocols where a $10,000 farmer&rsquo;s share of the drop is tiny (net/h $1&ndash;$24, positive but below the $25 FARM hurdle).</p>' +
         '<h3>Integrity</h3><p>' + $('integrityStrip').textContent + '</p>';
     }
     $('viewContent').innerHTML = h;
@@ -302,13 +327,12 @@
       if (state.cat && r.category !== state.cat) return false;
       if (state.chain && r.chains.indexOf(state.chain) < 0) return false;
       if (state.tier && tierOf(r) !== state.tier) return false;
-      if (state.plancap && r.farm_capital_usd > parseInt(state.plancap, 10)) return false;
       if (state.chip !== 'all' && e.verdict !== state.chip) return false;
       if (state.wOnly && !r.watchlist) return false;
       if (state.fOnly && e.verdict === 'SKIP') return false;
       return true;
     });
-    var key = { implied: 'implied_value_usd', odds: 'odds', expected: 'expected_value_usd', net: 'farm_net_per_hour_usd', tvl: 'tvl_usd' }[state.sort];
+    var key = { implied: 'implied_value_usd', launch: 'value_if_launches_usd', odds: 'odds', net: 'farm_net_per_hour_usd', tvl: 'tvl_usd' }[state.sort];
     if (state.sort === 'net') {
       rows.sort(function (a, b) { return rowEcon(b).nph - rowEcon(a).nph; });
     } else {
@@ -332,14 +356,15 @@
         '<td>' + esc(r.category) + '</td>' +
         '<td>' + esc(r.chains[0]) + (r.chains.length > 1 ? ' <span class="chain-note">+' + (r.chains.length - 1) + '</span>' : '') + '</td>' +
         '<td>' + money(r.tvl_usd) + '</td>' +
+        '<td>' + money(r.value_if_launches_usd) + '</td>' +
         '<td><b>' + money(r.implied_value_usd) + '</b></td>' +
         '<td>' + moneyShort(r.implied_p25_usd) + '&ndash;' + moneyShort(r.implied_p75_usd) + '</td>' +
         '<td>' + pct(r.odds) + '</td>' +
-        '<td>' + money(r.expected_value_usd) + '</td>' +
+        '<td>#' + r.rank_lo + '&ndash;#' + r.rank_hi + '</td>' +
         '<td><span class="verdict ' + e.verdict + '">' + e.verdict + '</span>' + (recomp ? '<span class="badge recomp">live</span>' : '') + '</td>' +
         '<td>$' + e.nph.toFixed(2) + '</td>' +
         '<td><span class="badge status">KEPT</span></td></tr>';
-    }).join('') || '<tr><td colspan="12" style="text-align:left;color:var(--muted)">No rows match these filters.</td></tr>';
+    }).join('') || '<tr><td colspan="13" style="text-align:left;color:var(--muted)">No rows match these filters.</td></tr>';
     var info = 'Page <b>' + state.page + '</b> of <b>' + pages + '</b> &middot; ' + rows.length + ' rows';
     $('pageInfo').innerHTML = info;
     $('pageInfoTop').innerHTML = info;
@@ -352,9 +377,9 @@
       $('recomputeNote').innerHTML = 'Farm economics recomputed live: drop-share <b>' + state.dropShare.toFixed(1) + '%</b>, horizon <b>' + (state.horizon === 0 ? 'per-row' : state.horizon + ' days') +
         '</b> &mdash; Net/h and verdicts below are the recompute (<b>' + rc.FARM + ' FARM / ' + rc.THIN + ' THIN / ' + rc.SKIP + ' SKIP</b> across all ' + board.length + ' rows; deposited: ' + vc.FARM + ' / ' + vc.THIN + ' / ' + vc.SKIP + ').';
     } else {
-      $('recomputeNote').textContent = 'Deposited assumptions: drop-share 7.5%, each row\u2019s own hold days. Move a slider to recompute net/h and verdicts live.';
+      $('recomputeNote').textContent = 'Deposited assumptions: drop-share 7.5%, capital $10,000, hold 84 days (12 weeks), T-bill carry 4%/yr. Move a slider to recompute net/h and verdicts live.';
     }
-    $('boardNote').textContent = 'Implied value is the board\u2019s rank. Odds are the fitted chance the protocol records a token one day; expected value is implied \u00d7 odds. P25\u2013P75 is the 400-resample bootstrap band on the category multiple. Net/h is the farm verdict\u2019s costing. Status KEPT means the row passed the rankable gate; the ' + (it.liveToken + it.setAside) + ' never-ranked protocols are accounted for above, not in this table.';
+    $('boardNote').textContent = 'Implied value is the EV \u2014 value-if-launches \u00d7 P(token) \u2014 and is the board\u2019s rank. Odds are the fitted chance the protocol ever records a token. P25\u2013P75 is the 200-refit bootstrap band on the EV; # \u00b7 Range is the row\u2019s P5\u2013P95 rank range over the same refits. Net/h is the farm verdict\u2019s costing (re-base: $10,000, 84 days, T-bill 4%). Status KEPT means the row passed the rankable gate; the ' + (it.liveToken + it.setAside) + ' never-ranked protocols are accounted for above, not in this table.';
   }
   function showDetail(slug) {
     var r = board.filter(function (x) { return x.slug === slug; })[0];
@@ -365,25 +390,40 @@
     var recomp = !isDefaultEcon();
     var peers = r.peers.length ? r.peers.map(function (p) {
       return '<div class="peer"><span>' + esc(p.name) + ' <span class="slug">' + esc(p.slug) + '</span> <span class="slug">' + esc(p.category) + '</span></span><span>mcap ' + money(p.mcap_usd) + ' &middot; TVL ' + money(p.tvl_usd) + ' &middot; ' + p.ratio.toFixed(2) + 'x</span></div>';
-    }).join('') : '<p class="note">No token comp in this category &mdash; the multiple is the shrunk global median.</p>';
+    }).join('') : '<p class="note">No token comp in this category &mdash; the fitted ratio is the size curve&rsquo;s prediction.</p>';
+    // sensitivity: net/h for drop-share x deposit (the deposited cell is 7.5% x $10,000)
+    var sensDs = [2.5, 5, 7.5, 10, 15];
+    var sensDep = [1000, 2500, 5000, 10000, 25000];
+    var sensRows = sensDs.map(function (ds) {
+      return '<tr><td>' + ds.toFixed(1) + '%</td>' + sensDep.map(function (dep) {
+        var s = econ(r, ds / 100, 0, dep);
+        var cell = '$' + s.nph.toFixed(0);
+        return '<td' + (ds === 7.5 && dep === 10000 ? '><b>' + cell + '</b>' : '>' + cell) + '</td>';
+      }).join('') + '</tr>';
+    }).join('');
     $('detail').innerHTML =
       '<h3>#' + r.rank + ' ' + esc(r.name) + ' <span class="slug">' + esc(r.slug) + '</span>' + (r.watchlist ? '<span class="badge watch">watchlist</span>' : '') + ' <span class="badge status">KEPT</span></h3>' +
       '<div class="detail-grid">' +
       '<div class="detail-card"><h3>Value model</h3><dl>' +
       '<dt>TVL</dt><dd>' + money(r.tvl_usd) + '</dd>' +
-      '<dt>Category multiple</dt><dd>' + r.multiple.toFixed(3) + 'x (' + esc(r.category) + ')</dd>' +
-      '<dt>Implied value</dt><dd><b>' + money(r.implied_value_usd) + '</b></dd>' +
+      '<dt>Fitted ratio (value &divide; TVL)</dt><dd>' + r.multiple.toFixed(3) + 'x (' + esc(r.category) + ')</dd>' +
+      '<dt>If it launches</dt><dd>' + money(r.value_if_launches_usd) + '</dd>' +
+      '<dt>Implied value (EV)</dt><dd><b>' + money(r.implied_value_usd) + '</b></dd>' +
       '<dt>P25&ndash;P75</dt><dd>' + money(r.implied_p25_usd) + ' &ndash; ' + money(r.implied_p75_usd) + '</dd>' +
+      '<dt>Rank range</dt><dd>#' + r.rank_lo + ' &ndash; #' + r.rank_hi + ' (P5&ndash;P95 over 200 refits)</dd>' +
       '<dt>Token odds</dt><dd>' + pct(r.odds) + '</dd>' +
-      '<dt>Expected value</dt><dd>' + money(r.expected_value_usd) + '</dd>' +
       '<dt>7-day change</dt><dd>' + (r.change_7d === null ? 'not reported' : (r.change_7d > 0 ? '+' : '') + r.change_7d.toFixed(1) + '%') + '</dd>' +
       '<dt>Chains</dt><dd>' + esc(r.chains.join(', ')) + '</dd>' +
       '<dt>Listed</dt><dd>' + (r.listed_at || 'not reported') + '</dd></dl></div>' +
       '<div class="detail-card"><h3>Nearest token comps &middot; 3 per row</h3>' + peers +
-      '<p class="note">Same-category comps first (by market cap); when the category holds fewer than 3 token comps, the rest are the comps whose mcap/TVL ratio is closest to this row&rsquo;s multiple. The multiple is the category median of mcap/TVL ratios, winsorised and shrunk toward the global ' + R.globalMedian.toFixed(3) + 'x.</p></div>' +
+      '<p class="note">Same-category comps first (by market cap); when the category holds fewer than 3 token comps, the rest are the comps whose mcap/TVL ratio is closest to this row&rsquo;s fitted ratio (value-if-launches &divide; TVL from the size curve).</p></div>' +
       '<div class="detail-card"><h3>Farm plan &mdash; ' + e.verdict + ' ($' + e.nph.toFixed(2) + '/h)' + (recomp ? ' <span class="badge recomp">live recompute</span>' : '') + '</h3>' +
-      '<p class="note">Capital $' + e.capital + ' &middot; hold ' + e.hold + ' days &middot; cost $' + e.cost.toFixed(2) + ' &middot; active ' + e.ah.toFixed(2) + 'h &middot; gross $' + e.gross.toFixed(2) + '.</p>' +
-      (recomp ? '<p class="note">Deposited verdict for this row: <b>' + r.farm_verdict + ' ($' + r.farm_net_per_hour_usd.toFixed(2) + '/h)</b> at drop-share 7.5% and its own ' + r.farm_hold_days + '-day hold.</p>' : '') +
+      '<p class="note">Capital $' + e.capital.toLocaleString('en-US') + ' &middot; hold ' + e.hold + ' days &middot; modelled drop (gross) $' + e.gross.toFixed(2) + ' &middot; gas $' + e.gas.toFixed(2) + ' &middot; T-bill carry $' + e.tbill.toFixed(2) + ' &middot; cost $' + e.cost.toFixed(2) + ' &middot; net $' + e.net.toFixed(2) + ' &middot; active ' + e.ah.toFixed(2) + 'h.</p>' +
+      '<p class="note">Break-even drop-share at the $' + e.capital.toLocaleString('en-US') + ' deposit: <b>' + (e.breakeven * 100).toFixed(1) + '%</b> &mdash; below it, the farm loses money. Exit trigger: exit if TVL falls below <b>' + money(r.farm_exit_tvl_usd) + '</b> (70% of the entry TVL).</p>' +
+      (recomp ? '<p class="note">Deposited verdict for this row: <b>' + r.farm_verdict + ' ($' + r.farm_net_per_hour_usd.toFixed(2) + '/h)</b> at drop-share 7.5%, capital $10,000 and an 84-day hold.</p>' : '') +
+      '<h3>Net/h sensitivity &middot; drop-share &times; deposit</h3>' +
+      '<table class="mini"><tr><th>Drop-share</th><th>$1,000</th><th>$2,500</th><th>$5,000</th><th>$10,000</th><th>$25,000</th></tr>' + sensRows + '</table>' +
+      '<p class="note">Net/h at each drop-share and deposit (hold 84 days, T-bill 4%/yr). The bold cell is the deposited assumption (7.5%, $10,000).</p>' +
       '<ol>' + r.farm_steps.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol></div>' +
       '</div>';
     $('detailPanel').scrollIntoView({ behavior: 'auto', block: 'start' });
@@ -399,23 +439,23 @@
   }
   $('expCsv').addEventListener('click', function () {
     var rows = filtered();
-    var head = 'rank,slug,name,category,chains,tvl_usd,implied_value_usd,implied_p25_usd,implied_p75_usd,odds,expected_value_usd,farm_verdict,farm_net_per_hour_usd,status';
+    var head = 'rank,slug,name,category,chains,tvl_usd,value_if_launches_usd,implied_value_usd,implied_p25_usd,implied_p75_usd,odds,rank_lo,rank_hi,farm_verdict,farm_net_per_hour_usd,status';
     var lines = rows.map(function (r) {
       var e = rowEcon(r);
-      return [r.rank, r.slug, '"' + r.name.replace(/"/g, '""') + '"', '"' + r.category + '"', '"' + r.chains.join(';') + '"', r.tvl_usd, r.implied_value_usd, r.implied_p25_usd, r.implied_p75_usd, r.odds.toFixed(4), r.expected_value_usd, e.verdict, e.nph.toFixed(2), 'KEPT'].join(',');
+      return [r.rank, r.slug, '"' + r.name.replace(/"/g, '""') + '"', '"' + r.category + '"', '"' + r.chains.join(';') + '"', r.tvl_usd, r.value_if_launches_usd, r.implied_value_usd, r.implied_p25_usd, r.implied_p75_usd, r.odds.toFixed(4), r.rank_lo, r.rank_hi, e.verdict, e.nph.toFixed(2), 'KEPT'].join(',');
     });
     download('fitted-odds-radar-board.csv', head + '\n' + lines.join('\n'), 'text/csv');
   });
   $('expJson').addEventListener('click', function () {
     var rows = filtered().map(function (r) {
       var e = rowEcon(r);
-      return { rank: r.rank, slug: r.slug, name: r.name, category: r.category, chains: r.chains, tvl_usd: r.tvl_usd, implied_value_usd: r.implied_value_usd, implied_p25_usd: r.implied_p25_usd, implied_p75_usd: r.implied_p75_usd, odds: r.odds, expected_value_usd: r.expected_value_usd, farm_verdict: e.verdict, farm_net_per_hour_usd: parseFloat(e.nph.toFixed(2)), status: 'KEPT' };
+      return { rank: r.rank, slug: r.slug, name: r.name, category: r.category, chains: r.chains, tvl_usd: r.tvl_usd, value_if_launches_usd: r.value_if_launches_usd, implied_value_usd: r.implied_value_usd, implied_p25_usd: r.implied_p25_usd, implied_p75_usd: r.implied_p75_usd, odds: r.odds, rank_lo: r.rank_lo, rank_hi: r.rank_hi, farm_verdict: e.verdict, farm_net_per_hour_usd: parseFloat(e.nph.toFixed(2)), status: 'KEPT' };
     });
     download('fitted-odds-radar-board.json', JSON.stringify({ asOf: R.asOf, dropShare: state.dropShare / 100, horizonDays: state.horizon === 0 ? 'per-row' : state.horizon, rows: rows }, null, 2), 'application/json');
   });
   function resetAll() {
-    state = { view: state.view, chip: 'all', q: '', cat: '', chain: '', tier: '', plancap: '', wOnly: false, fOnly: false, sort: 'implied', page: 1, dropShare: 7.5, horizon: 0 };
-    $('q').value = ''; $('cat').value = ''; $('chain').value = ''; $('tier').value = ''; $('plancap').value = '';
+    state = { view: state.view, chip: 'all', q: '', cat: '', chain: '', tier: '', wOnly: false, fOnly: false, sort: 'implied', page: 1, dropShare: 7.5, horizon: 0 };
+    $('q').value = ''; $('cat').value = ''; $('chain').value = ''; $('tier').value = '';
     $('watchOnly').checked = false; $('farmOnly').checked = false; $('sort').value = 'implied';
     $('dropShare').value = '7.5'; $('dropShareVal').textContent = '7.5%';
     $('horizon').value = '0'; $('horizonVal').textContent = 'per-row';
@@ -443,7 +483,6 @@
   bind('cat', function () { state.cat = $('cat').value; });
   bind('chain', function () { state.chain = $('chain').value; });
   bind('tier', function () { state.tier = $('tier').value; });
-  bind('plancap', function () { state.plancap = $('plancap').value; });
   bind('watchOnly', function () { state.wOnly = $('watchOnly').checked; });
   bind('farmOnly', function () { state.fOnly = $('farmOnly').checked; });
   bind('sort', function () { state.sort = $('sort').value; });

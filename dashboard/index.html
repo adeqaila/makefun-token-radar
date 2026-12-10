@@ -43,13 +43,12 @@
       <label>Category <select id="cat"><option value="">All categories</option></select></label>
       <label>Chain <select id="chain"><option value="">All chains</option></select></label>
       <label>Tier <select id="tier"><option value="">All tiers</option></select></label>
-      <label>Plan cap <select id="plancap"><option value="">No cap</option><option value="100">$100</option><option value="150">$150</option><option value="250">$250</option></select></label>
       <label class="chk"><input id="watchOnly" type="checkbox"> Watchlist only</label>
       <label class="chk"><input id="farmOnly" type="checkbox"> FARM / THIN only</label>
       <label>Sort <select id="sort">
-        <option value="implied">Implied value</option>
+        <option value="implied">Implied value (EV)</option>
+        <option value="launch">If it launches</option>
         <option value="odds">Token odds</option>
-        <option value="expected">Expected value</option>
         <option value="net">Net per hour</option>
         <option value="tvl">TVL</option>
       </select></label>
@@ -72,7 +71,7 @@
       <table class="board" id="boardTable">
         <thead><tr>
           <th>#</th><th>Protocol</th><th>Category</th><th>Chains</th><th>TVL</th>
-          <th>Implied value</th><th>P25&ndash;P75</th><th>Token odds</th><th>Expected</th>
+          <th>If it launches</th><th>Implied value</th><th>P25&ndash;P75</th><th>Token odds</th><th># &middot; Range</th>
           <th>Farm</th><th>Net/h</th><th title="Every board row passed the rankable gate: no token, not a wrapped, staked or bridged product of an already-trading token.">Status</th>
         </tr></thead>
         <tbody id="boardBody"></tbody>
@@ -97,7 +96,7 @@
 </main>
 
 <footer>
-  <p>Snapshot as of <span id="asOf"></span> &middot; floor $50M &middot; 758 protocols &middot; board 198 rows. The implied value is the entry&rsquo;s own claim from the snapshot&rsquo;s figures, never make.fun&rsquo;s. A protocol is said to record no token, never that it has none.</p>
+  <p>Snapshot as of <span id="asOf"></span> &middot; floor $50M &middot; 758 protocols &middot; board 198 rows. Implied value (EV) = value-if-launches &times; P(token); the odds are the fitted chance the protocol ever records a token. The implied value is the entry&rsquo;s own claim from the snapshot&rsquo;s figures, never make.fun&rsquo;s. A protocol is said to record no token, never that it has none.</p>
 </footer>
 
 <script src="../data.js"></script>
