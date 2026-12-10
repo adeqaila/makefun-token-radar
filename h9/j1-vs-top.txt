@@ -1,0 +1,27 @@
+clearly for B. Numbers are approximate ("~", "class").
+
+I'll judge: A satisfies the criterion fully (measured, reported in detail, locked protocol disclosed). B partially (metrics reported but approximate, composite/no clear single locked protocol). Clear edge to A but B isn't null. Given the binary-ish instruction, but also "0.5 only when genuinely equal" — since not equal and A clearly more rigorous + explicit locked protocol, I'll award A: 1, B: 0.5? No — if not equal, 0.5 is wrong. But B isn't a complete failure. 
+
+Hmm, the scoring doesn't have to be strictly binary. The instruction: "give 0.5 only when the two are genuinely equal on that criterion." This implies otherwise one gets more than the other. It doesn't say the loser must get 0. But TOTAL is /10, suggesting max 1 per criterion. It's natural: winner gets 1, loser gets 0, tie 0.5/0.5. But one could give partial. To be safe and follow the spirit: where there's a clear edge, winner=1 loser=0; where tie, 0.5 each.
+
+For criterion 3, is there a CLEAR edge? A is more detailed and has explicit locked protocol. B's caveat: none, but vaguer and composite. A's caveat (frozen splits not downloadable) is a real disclosure that the
+0 — ...". And TOTAL: "A 6 — B 4 / 10". Hmm but then TOTAL doesn't match "<sum>/10" exactly.
+
+Alternatively to strictly match "TOTAL: <sum>/10", maybe they want a single number. But that's impossible for two entries fairly. I think including both is correct. I'll write TOTAL as "TOTAL: A 6 — B 4 / 10". Actually, to be safe with the literal template while being truthful, maybe: "TOTAL: 6–4 / 10". That reads as sum. Let me do per-line "1–0" style (A first) and TOTAL "TOTAL: 6–4 / 10". That's cleanest and closest to template: <score> = "A–B" pair, <sum> = "6–4".
+
+But the user might want to know which is which. Since criteria order is fixed and I state A first in score pair, and the reason text clarifies, it's fine. However "1–0" alone doesn't say A won unless convention established. I'll make reasons explicit ("A ...; B ...") so it's clear. Let me use "A 1 – B 0" style to be unambiguous, accepting slight deviation from pure "<score>".
+
+Decision: I'll use "<score>" = "A: x, B: y" to be maximally clear, e.g. "A: 0.5, B: 0.5". And TOTAL = "TOTAL: A: 6, B: 4 / 10". This is the clearest. It's 11 lines. No extra prose. Good.
+
+Hmm, but "A: 0.5, B: 0.5" contains commas and colons — fine, plain
+1. A: 0.5 — B: 0.5 — Both cover board, value model, odds, farm, dashboard and evidence; neither omits a required area.
+2. A: 1 — B: 0 — A gives exact, verifiable figures (198 rows, ledger 758, watchlist 40/40, strictly decreasing, 0 nulls, 0 rows >$100M); B's board figures are approximate ("~").
+3. A: 1 — B: 0 — A reports blind AUC 0.857/Brier 0.143 and walk-forward with 10 reps, min/max/SD, and discloses locked Lead seq 9357; B reports only approximate blind ~0.85/WF ~0.80 "class" with no locked protocol.
+4. A: 0 — B: 1 — B states a fit-quality metric (median miss ~2x LOO, held-out twice per term); A reports calibration stats but no median-miss/fit-quality versus real token values.
+5. A: 0.5 — B: 0.5 — Both cost farms (gross, gas, 1%/month capital cost, net per active hour), use FARM >= $10 / THIN >= $1 class thresholds, and give priced per-row steps.
+6. A: 1 — B: 0 — A's in-frame integrity strip explicitly shows ledger, placebo and size-curve slope 0.52; B shows ledger/ablation/per-fold but not an explicit placebo/shuffled or size-curve check in frame.
+7. A: 0.5 — B: 0.5 — Both state a P25–P75 range per row.
+8. A: 1 — B: 0 — A lists per-rep seeds (20261210–20261219), per-fold numbers, versioned ablation terms and byte-identical determinism; B's ablation/per-fold numbers are approximate with no determinism claim.
+9. A: 0.5 — B: 0.5 — Both show board/detail/model panel/integrity strip with three 1440x1200 screenshots; neither describes filters.
+10. A: 0.5 — B: 0.5 — Both account for all 758 (198+416+144) and cover 40/40 watchlist.
+TOTAL: A: 6.5 — B: 3.5 / 10

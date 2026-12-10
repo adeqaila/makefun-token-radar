@@ -1,0 +1,11 @@
+1. A: 0 — B: 1 — B covers all required components including byte-identical determinism and value-model ablation, whereas A omits determinism.
+2. A: 0 — B: 1 — B provides exact verifiable board figures ($81.8M top implied, $4.4M median, top 5 breakdown), whereas A relies on approximations (~$80–95M, ~$4–5M).
+3. A: 0 — B: 1 — B discloses a locked validation protocol with exact per-repetition seeds and per-fold metrics, whereas A only reports approximate benchmark classes without per-repetition or per-fold figures.
+4. A: 0 — B: 1 — B reports a fully documented leave-one-out median miss of 3.83x over 128 comps with full per-term ablation and peer comp counts, whereas A only reports an approximate "~2x LOO" without documented evaluation evidence.
+5. A: 0 — B: 1 — B specifies exact gross and cost formulas, explicit thresholds for both FARM and THIN, a verdict count breakdown, and six priced steps per row, whereas A omits the THIN threshold, cost formula, and step details.
+6. A: 0 — B: 1 — B explicitly details its integrity strip contents (ledger, placebo, and size-curve slope of 0.52), whereas A merely lists the panel name without specifying placebo or slope metrics.
+7. A: 0.5 — B: 0.5 — Both entries explicitly provide a P25–P75 range per row.
+8. A: 0 — B: 1 — B details exact repetition seeds (20261210–20261219), specific per-fold metrics, per-term ablation tables for both models, and byte-identical determinism, whereas A lists no seeds or determinism.
+9. A: 0 — B: 1 — B explicitly implements all live filters (search, category, verdict, watchlist-only, FARM/THIN-only, sort) and deep links, whereas A only notes standard panels and screenshots without live filter details.
+10. A: 0.5 — B: 0.5 — Both entries report the exact same complete accounting of 758 protocols (198 ranked + 416 live-token + 144 set aside) and a 40/40 watchlist.
+TOTAL: A: 1 — B: 9 / 10

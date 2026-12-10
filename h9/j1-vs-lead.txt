@@ -1,0 +1,14 @@
+sed, globally-shrunken category multiple yields max $81.8M with 0 rows >$100M (no inflation); B's own fit shows LOO median miss 2.33x, split miss 7.35x, R2 0.2782 and 8 rows above $100M.
+5. 1 — A costs every verdict (gross = implied × odds × 7.5% × capital share; cost = gas + 1%/month; net per active hour; 6 priced steps); B uses an uncosted rule (odds ≥40% and implied ≥$25M) with no gas/month cost or net-per-hour.
+6. 1 — A's dashboard integrity strip shows ledger, placebo check and size-curve slope 0.52 with exclusions (0/41 Lead-only slugs); B has no integrity strip and no placebo/shuffled check.
+7. 1 — A provides a P25–P75 range per row; B provides no per-row range.
+8. 1 — A publishes an ablation table, per-rep (SD 0.021, min 0.827/max 0.897) and per-fold (0.719/0.673/0.712) numbers plus byte-identical determinism; B has no ablation, no fold/rep numbers.
+9. 1 — A's dashboard adds the integrity strip and ablation table to board/detail/model panels with 1440x1200 screenshots; B shows only board/detail/model with 1440x900 screenshots and no filters mentioned for either.
+10. 0.5 — Both ledgers sum to 758 (A: 198+416+144; B: 234+30+386+108) and both report watchlist 40/40.
+
+TOTAL: 9.
+1. 1 — A covers board, value model, odds, farm, dashboard, and evidence (ablation table, byte-identical determinism), while B omits blind/WF AUC, Brier, per-row comps, P25–P75, costed farm economics, and an integrity strip.
+2. 1 — A uses the canonical 198 rows with a 758 ledger, 40/40 watchlist, strictly decreasing implied values, 0 nulls and 0 rows >$100M; B lists 234 rows including 41 ineligible slugs and 8 rows above $100M.
+3. 1 — A reports blind AUC 0.857/Brier 0.143 and walk-forward AUC 0.729/Brier 0.256 under locked seq 9357; B reports no blind AUC, no walk-forward AUC, and no Brier anywhere.
+4. 1 — A's winsorised, shrinkage-pulled category multiple caps implied at $81.8M with 0 rows >$100M and 3 comps per row; B's fit shows LOO median miss 2.33x, split miss 7.35x, R² 0.2782, and 8 rows above $100M up to $184.1M.
+TOTAL: 9.5/10

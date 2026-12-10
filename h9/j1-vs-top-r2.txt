@@ -1,0 +1,63 @@
+, A is still clearly better than B which has none specified. 1-0. Correct.
+
+Criterion 7: Both state P25-P75 per row. Equal. 0.5-0.5. Correct.
+
+Criterion 10: Both state identical ledger and watchlist. Equal. 0.5-0.5. Correct.
+
+Total: A = 1+1+1+1+1+1+0.5+1+1+0.5 = 8.5. B = 0+0+0+0+0+0+0.5+0+0+0.5 = 1.0? Wait let me recount B.
+
+B scores:
+1. 0
+2. 0
+3. 0
+4. 0
+5. 0
+6. 0
+7. 0.5
+8. 0
+9. 0
+10. 0.5
+
+B total = 1.0.
+
+A scores:
+1. 1
+2. 1
+3. 1
+4. 1
+5. 1
+6. 1
+7. 0.5
+8. 1
+9. 1
+10. 0.5
+
+A total = 8.5.
+
+Check sum: 8.5 + 1.0 = 9.5. There are 10 criteria, each awarding 1 total point (either 1-0, 0-1, or 0.5-0.5). So total points awarded = 10. 8.5 + 1.0 = 9.5? That's wrong. Let me recount.
+
+Criteria where it's 1-0: there are 8 of them (1,2,3,4,5,6,8,9). That's 8 points to A, 0 to B.
+Criteria where it's 0.5-0.5: 2 of them (7, 10). That's 1 point to A, 1 point to B.
+
+A total = 8 + 1 = 9. B total = 0 + 1 = 1. Sum = 10. 
+
+I made an arithmetic error earlier. A = 9, B = 1.
+
+Let me verify: 1,2,3,4,5,6,8,9 = eight criteria where A gets 1. Plus criterion 7 (0.5) and 10 (0.5) = 9 total for A. B gets 0.5 on 7 and 10 = 1 total. Yes, A: 9, B: 1.
+
+Now format exactly as requested:
+
+1. A: 1 — B: 0 — <reason>
+2. A: 1 —
+1. A: 1 — B: 0 — A lists every required element (board, value model, token odds, farm verdicts, dashboard, evidence with ablation/determinism) with specifics; B omits determinism, per-repetition numbers, and screenshot/filter specifics, covering fewer of the six areas.
+2. A: 1 — B: 0 — A gives exact verifiable figures (198 rows, ledger 758, watchlist 40/40, strictly decreasing, 0 nulls, 0 above $100M); B uses approximations ("~$80–95M", "~$4–5M") with no exact figures.
+3. A: 1 — B: 0 — A discloses a locked frozen-splits protocol with blind AUC/Brier, walk-forward AUC/Brier, per-repetition seeds and per-fold numbers; B reports only approximate AUC classes with no locked protocol or per-repetition/per-fold detail.
+4. A: 1 — B: 0 — A reports a leave-one-out median miss of 3.83x with full distribution, held-out tests per term, a $100M cap with 0 violations, and exactly 3 comps per row; B gives only a vague "~2x LOO" median miss with no distribution, cap verification, or per-row peer evidence count.
+5. A: 1 — B: 0 — A states expected gross formula, gas + 1%/month cost, net per active hour, explicit FARM >= $10 / THIN >= $1 thresholds, and 6 priced farm steps per row; B gives only a "class" threshold with no stated net-per-hour formula or explicit thresholds.
+6. A: 1 — B: 0 — A's integrity strip includes the ledger, placebo/shuffled check, size-curve slope 0.52, and exclusion checks shown in the dashboard; B mentions an integrity strip with no components disclosed.
+7. A: 0.5 — B: 0.5 — Both entries state a P25–P75 range per row.
+8. A: 1 — B: 0 — A provides per-repetition seeds (20261210–20261219), per-fold numbers, a per-term ablation table, and byte-identical determinism; B provides none of these.
+9. A: 1 — B: 0 — A specifies board/detail/model/integrity panels, three 1440x1200 screenshots, and named live filters with deep links; B lists panels and screenshots but no live-filter details or deep links.
+10. A: 0.5 — B: 0.5 — Both entries state all 758 protocols accounted for and a 40/40 watchlist.
+
+TOTAL: A: 9 — B: 1 / 10

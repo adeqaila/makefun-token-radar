@@ -1,0 +1,11 @@
+1. A: 0 — B: 1 — Candidate B provides complete coverage across all domains including evidence ablations and determinism, whereas Candidate A lacks evidence and costed verdicts.
+2. A: 0 — B: 1 — Candidate B strictly matches the canonical 198 rows with zero rows exceeding $100M, whereas Candidate A has 234 rows and 8 rows above $100M.
+3. A: 0 — B: 1 — Candidate B reports extensive blind and walk-forward AUC/Brier numbers across locked folds and seeds, while Candidate A reports no AUC or Brier figures.
+4. A: 0 — B: 1 — Candidate B implements per-term held-out ablations, per-row peer comps, and values capped below $100M, whereas Candidate A lacks peer comps, ablations, and has uncapped values.
+5. A: 0 — B: 1 — Candidate B details priced farm steps, gas and carrying costs, and net-per-hour thresholds, whereas Candidate A provides uncosted heuristics without net rates.
+6. A: 0 — B: 1 — Candidate B includes an integrity strip with ledger, placebo, and size-curve checks, which Candidate A completely lacks.
+7. A: 0 — B: 1 — Candidate B includes a P25–P75 range for each row, while Candidate A does not.
+8. A: 0 — B: 1 — Candidate B documents per-repetition seeds, per-fold figures, per-term ablation tables, and byte-identical determinism, whereas Candidate A provides none of these.
+9. A: 0 — B: 1 — Candidate B provides full panels, correct 1440x1200 screenshots, and rich live filters with deep links, while Candidate A uses 1440x900 screenshots and lacks an integrity panel and filters.
+10. A: 0.5 — B: 0.5 — Both candidates account for all 758 protocols in their respective ledgers and successfully cover 40/40 watchlist items.
+TOTAL: A: 0.5 — B: 9.5 / 10
