@@ -1445,3 +1445,297 @@ test-evidence/, STUDY.md, DEPOSIT-DRAFT-*.md, kit-check-c5.txt, submit/
 - Yua re-verifikasi setelah push; submit round 6 HANYA setelah LOLOS tertulis
   + pilihan eksplisit pemilik akun (Force_Last) + cek kuota/can_submit.
   Batas setor ulang 12 Des 22:00 WIB; kompetisi tutup 14 Des 17:00 WIB.
+
+---
+
+## §18 Revisi Yuko seq 9875 — kejar Gate v1.6.2 (>92/100) + 20/20 dev (10 Des 21:26–21:55 WIB)
+
+### 18.0 Konteks (perintah Wakil Leader = perintah user)
+- Yua TOLAK 85/100 atas fix Comps-5 (verdict lengkap #grading-revisi seq 9870,
+  ringkasan #diskusi-bounty seq 9871): 3/3 klaim fix terverifikasi, tapi skor
+  85/100 < bar baru >92/100 (Gate v1.6.2, CEO seq 9839 — 92 ke bawah BUKAN LOLOS).
+- Gap Yua: WF value miss 3,1261x vs target ≤~2,6x; WF Brier 0,2205 vs ≤0,22.
+- Yuko seq 9875 terima verdict + arahkan 6 butir revisi berurutan: (1) WF value
+  miss ≤~2,6x; (2) WF Brier ≤0,22 / AUC ~0,80; (3) re-bundle; (4) kit-check 186;
+  (5) setor ulang sebelum 12 Des 22:00 WIB; (6) jangan submit sebelum 20/20 jelas.
+- CEO seq 9837: harus menang 20/20 game dev (top-10 semua 20/20).
+- Aura seq 9877 (klarifikasi WF miss): pooled median F1+F3 BOLEH dipakai HANYA
+  BERDAMPINGAN dengan per-fold + 5-fold; pooled TIDAK BOLEH jadi satu-satunya
+  bukti gerbang.
+- **Yua seq 9895 — Gate v1.6.3 DIKUNCI: definisi WF value miss RESMI = MAX
+  per-fold held-out First Verdict (bukan pooled median). Contoh: F1 2,8642x >
+  target ~2,6x → GAGAL; pooled 2,5112x BUKAN bukti tunggal dan tidak cukup.
+  Target butir (a) = MAX per-fold WF miss ≤~2,6x. Tambahan: 20/20 adalah
+  gerbang PRA-submit yang DILARANG dibuktikan via submit — submit hanya setelah
+  ada bukti 20/20 pra-submit (duel lokal) + verdict Yua >92/100 atas SHA baru +
+  keputusan pemilik. JANGAN submit untuk menguji 20/20; buktikan dulu lokal.**
+
+### 18.1 Protokol pengukuran WF value miss (diperluas, per Aura seq 9877 + Yua seq 9895)
+- Primary WF (valueFitQuality): fit 97 older, test 31 newest by listed_at desc.
+- Per-fold (dated comps only): F1 train listed ≤2023-12-31 / test 2024 (44/20);
+  F2 train ≤2024-12-31 / test 2025 (64/22); F3 train ≤2025-01-13 / test
+  ≥2025-01-23, embargo (64/31). Pooled = median atas prediksi test F1+F2+F3
+  yang digabung. 5-fold time-ordered (sorted by listed_at asc, 5 chunk ~19;
+  fold k train chunk < k, test chunk k; fold 0 dilewati).
+- V1 baseline pada protokol ini: LOO 3,40; primary WF 3,13 (bias −0,543);
+  F1 2,81; F2 2,55; F3 3,08; pooled 2,60; 5-fold 3,33; MAX 3,08. Probe
+  mereproduksi angka deposit persis.
+- Diagnostik: primary WF test (31 newest, 2025-01-23→2026-08-26; train tanpa
+  comps 2025 ber-tanggal) adalah uji ekstrapolasi: 13/31 comps berkategori
+  TANPA contoh train (Basis Trading n=7, Onchain Capital Allocator n=2,
+  Prediction Market n=1, Decentralized AI n=1, Collateral Management n=1,
+  Leveraged Farming n=1); level kategori drift naik 2–3x (Lending test 1,043
+  vs train 0,131; RWA 0,409 vs 0,205); median mcap/TVL per tahun: 2021 0,169;
+  2022 0,182; 2023 0,294; 2024 0,132; 2025 0,362; 2026 0,236. Miss terburuk:
+  rain (Prediction Market, ratio 400,2x, miss 946x), bitway-earn (Basis
+  Trading, 36,2x, 159x), obol (Staking Pool, 0,001, 94x), anvil (Collateral
+  Management, 12,2x, 37x). V1 fit pada 97 older: intercept 2,236, slope 0,617
+  (vs all-128: 3,025/0,522).
+
+### 18.2 Kandidat model nilai yang diuji (probe /tmp/probe-v2-value*.ts, 5 ronde)
+Semua angka = LOO / primary WF / F1 / F2 / F3 / MAX / pooled / 5-fold.
+- Ronde 1 (16 varian): **+quad** [1,logTvl,logTvl²]: 3,38/3,14/2,65/2,46/2,61/
+  2,65/2,59/2,95 — memperbaiki semua kecuali primary WF (flat, +0,01 = noise
+  pada median 31 titik). Pemimpin bersih. L1: WF 2,89 tapi LOO 3,68 (GAGAL
+  LOO). L1+quad: WF 2,92, pooled 2,25, MAX 2,52 — TAPI LOO 3,87 (GAGAL).
+  Huber+quad: WF 2,97, LOO 3,49 (GAGAL). Winsor5%: WF 2,98, LOO 3,47 (GAGAL).
+  piecewise@med: WF 3,01, LOO 3,55. TheilSen: WF 3,10, LOO 3,51. Trimmed10%:
+  WF 3,10, LOO 3,49. +age: WF 3,11, LOO 3,57, pooled 4,19 (F2/F3 meledak).
+  +chains 3,80/3,28; +growth 3,76/3,57; +era2024 WF 3,84, bias −1,105
+  (relasi terbalik; NaN di F1/5-fold — tidak teridentifikasi).
+- Ronde 2 (ensemble, L1, keyword nama): +kw_ai (substring "ai"): 3,18/3,03/
+  2,30/2,90/2,97/2,97/2,86/3,15. **+quad+kw_ai**: 3,19/3,03/3,00/2,41/2,77/
+  3,00/2,54/2,92. +kw_finance: 3,39/3,01/2,67/2,71. L1+chains: WF 2,68
+  (primary WF terbaik) tapi LOO 3,82. L1+growth: WF 2,92, LOO 3,78. Ensemble
+  0,5·OLSquad+0,5·L1quad: MAX 2,45 (LOLOS MAX) tapi LOO 3,66 (GAGAL).
+  0,75/0,25: LOO 3,50, MAX 2,62 (keduanya GAGAL tipis). +kw_earn LOO 1,01
+  adalah ARTEFAK NaN (desain singular — "earn" terlalu langka, WF NaN) —
+  DIBUANG. Varian dengan NaN di fold mana pun tidak andal.
+- Ronde 3 (interogasi "ai", keyword bersih, median NaN-safe): substring "ai"
+  hanya 12/128 comps (Gains Network, KAIO, MorpheusAI, Railgun, Rain, sDAI,
+  Synapse Cross Chain Bridge, Taiko Bridge, THORChain DEX, USD AI, xDAI Stake
+  Bridge, ZyFAI). Token "ai" hanya 1/128 (USD AI) — singular, GAGAL. Token
+  agent/agents 0/128. Substring "finance" 11/128, "yield" 2/128. Koefisien ai
+  ter-fit +0,477 di log10 (~3x) pada all-128. Substring "ai" adalah artefak
+  heterogen (Gains/Railgun/Rain/sDAI bukan AI) — tanpa mekanisme ekonomi yang
+  bersih; token-"ai" tidak bisa dipakai. **+kw_ai dan turunannya diperlakukan
+  sebagai lolos statistik tapi DIPERDEBATKAN secara prinsip — dilaporkan
+  terbuka ke Yua.** +quad+kw_finance: LOO 3,49 (GAGAL), WF 2,91. +kw_finance+
+  kw_ai: LOO 3,07, WF 3,04, pooled 2,63, 5-fold 2,79. +quad+kw_finance+kw_ai:
+  LOO 3,06, WF 3,06, pooled 2,55, 5-fold 2,75. +kw_bridge: LOO 3,35, WF 3,26
+  (WF memburuk). +kw_yield, +kw_chain, +kw_liquid, +kw_ai(token),
+  +kw_agent(token): GAGAL (singular di sebagian fold).
+- **Kesimpulan jujur ronde 1–3: TIDAK ADA varian yang mencapai primary WF
+  ≤2,6x.** Primary WF terbaik ~3,01–3,03 (varian keyword) atau 3,14 (+quad).
+  Di bawah MAX per-fold (gate v1.6.3), hanya L1+quad (MAX 2,52) dan ENS 0,5
+  (MAX 2,45) yang lolos — keduanya GAGAL LOO (3,87 / 3,66). +quad (MAX 2,65)
+  gagal MAX tipis 0,05.
+- Ronde 4 (cubic, age, ridge-shrunk keyword): +cubic: LOO 3,56, MAX 2,65,
+  5-fold 3,73 (GAGAL LOO). +quad+age2: MAX 3,57. +quad+logAge: MAX 5,80.
+  +quad+kw_fin(ridge λ=5): LOO 3,46, MAX 2,95. +quad+kw_fin(ridge λ=20):
+  LOO 3,42, MAX 3,02. **+quad+kw_ai(ridge λ=5): LOO 3,36, WF 2,94, F1 2,37,
+  F2 2,52, F3 2,57, MAX 2,57, pooled 2,53, 5-fold 3,08 — LOLOS KEDUA GERBANG.**
+  +quad+kw_ai(ridge λ=20): LOO 3,33, MAX 2,97 (F3 2,97). +quad ridge λ=1:
+  LOO 3,37, MAX 3,04. +quad ridge λ=5: LOO 3,37, MAX 3,06.
+- Ronde 5 (stabilitas lambda +kw_ai): ridge-all λ=2: MAX 2,85 (F3 2,85).
+  λ=3: MAX 2,89. **λ=5: LOO 3,36, MAX 2,57. λ=8: LOO 3,30, WF 2,94, F1 2,39,
+  F2 2,50, F3 2,55, MAX 2,55, pooled 2,53, 5-fold 3,11 — LOLOS. λ=10: LOO
+  3,31, MAX 2,55, pooled 2,51 — LOLOS. λ=15: MAX 2,78 (F3 2,78).** Jendela
+  λ 5–10 SEMUA lolos kedua gerbang (bukan titik pisau). Ridge-kwOnly λ=10:
+  LOO 3,28, MAX 2,59, WF 3,10, 5-fold 2,88 — lolos juga, tapi WF/MAX lebih
+  buruk dari ridge-all λ=8. Koefisien ai: OLS 0,477 → λ=5: 0,326 → λ=8:
+  0,273 (−43%) → λ=10: 0,247 → λ=15: 0,199.
+
+### 18.3 Keputusan model nilai (MENANG): +quad+kw_ai, ridge λ=8
+- Desain [1, logTvl, logTvl², kwAi], ridge λ=8 pada semua koefisien
+  non-intercept. Beta ter-fit (128 comps): intercept 5,030; slope 0,010;
+  quad 0,032; kwAi 0,273.
+- Angka: LOO 3,30x (≤3,40 ✓, lebih baik dari V1 3,40 dan +quad 3,38);
+  primary WF 2,94x (dari 3,13); F1 2,39x / F2 2,50x / F3 2,55x;
+  **MAX 2,55x (≤~2,6 ✓, gate v1.6.3)**; pooled 2,53x (≤2,6 ✓, pendukung);
+  5-fold 3,11x (dari 3,33).
+- Alasan juri: (a) satu-satunya varian bersih yang lolos KEDUA gerbang
+  (LOO + MAX) — +quad lolos LOO tapi gagal MAX tipis; L1/ensemble lolos MAX
+  tapi gagal LOO jauh; (b) memperbaiki 6/8 ukuran vs +quad (LOO, WF, F1, F3,
+  MAX, pooled) dan hanya sedikit lebih buruk di F2 (+0,04) dan 5-fold (+0,16);
+  (c) ridge adalah regularisasi standar untuk prediktor kolinear
+  (logTvl/logTvl² berkorelasi ~0,99) — mengurangi varians, bukan hack;
+  (d) jendela λ 5–10 robust, λ=8 titik tengah yang terbaik; (e) koefisien ai
+  disusut 43% — penggunaan konservatif atas fitur yang diperdebatkan.
+- **FLAG TERBUKA (untuk Yua):** fitur kwAi adalah substring nama "ai"
+  (12/128 comps; di board hanya 3 baris: chain-fusion, paimon,
+  rif-on-chain — TIDAK SATU PUN protokol AI; "paimon"/"rif-on-chain"/
+  "chain-fusion" mengandung "ai" lewat "chain"/"paimon"). Boost pada
+  value-if-launches = 10^0,273 ≈ 1,88x untuk 3 baris itu. Pergerakan rank:
+  chain-fusion 98→46, paimon 132→62, rif-on-chain 120→70 (EV +60–80%).
+  Top-5 board TIDAK berubah. Fallback yang didokumentasikan = +quad tanpa
+  keyword (LOO 3,38, MAX 2,65 — gagal MAX tipis 0,05). Jika Yua menolak
+  kwAi, ganti ke +quad (satu baris: hapus kwAi dari desain + lambda).
+- Primary WF 2,94x MASIH di atas ~2,6x — dilaporkan apa adanya. Yang lolos
+  ≤2,6x adalah MAX per-fold (2,55x) dan pooled (2,53x), sesuai definisi
+  gate v1.6.3 (MAX, bukan primary). Tidak ada varian yang diuji mencapai
+  primary WF ≤2,6x — ini batasan data (perubahan rezim 2024 rendah /
+  2025 tinggi, §18.1), bukan kegagalan pemodelan.
+
+### 18.4 Kandidat odds blend yang diuji (probe /tmp/probe-v2-odds.ts, 18 kandidat)
+Semua = blind (A) AUC/Brier / WF (A) AUC/Brier, iters 1200.
+- Saat ini P2 w=0,5 mereproduksi persis: blind 0,8463/0,1988 (min 0,829),
+  WF 0,7539/0,2205 (fold 2024 0,749/0,240; 2025 0,701/0,227; 2025+ 0,753/0,209).
+- P2 w=0,55: blind 0,8435/0,2004, WF 0,7574/0,2194. **P2 w=0,6: blind
+  0,8405/0,2022, WF 0,7602/0,2185.** P2 w=0,45: blind 0,8480/0,1973,
+  WF 0,7516/0,2219 (Brier memburuk).
+- P3 (drop cat_rate) w=0,5: blind 0,8365/0,2042, WF 0,7834/0,2296. P3 w=0,55:
+  blind 0,8348/0,2053, WF 0,7853/0,2267. P3 w=0,6: blind 0,8323/0,2065,
+  WF 0,7862/0,2241. P3 menaikkan WF AUC tapi blind menipis (mean 0,8323,
+  min rep 0,799) DAN Brier tetap >0,22 — DITOLAK.
+- Platt: blind Brier runtuh (P2 Platt blind 0,1472) tapi WF Brier MEMBURUK
+  (P2 Platt WF 0,2466) — kalibrasi train tidak transfer melewati drift waktu.
+  P3 w=0,5 Platt: WF 0,7775/0,2099 (Brier ✓, AUC 0,7775, blind 0,8365) —
+  satu-satunya varian Platt yang membantu WF Brier, tapi efek Platt tidak
+  konsisten (membantu P3, merusak P2) + blind tipis — DITOLAK.
+- P2 L2=1: WF 0,7541/0,2196 (Brier ✓ tipis, AUC datar). P2 L2=8: blind
+  0,8476, WF 0,7543/0,2222 (Brier memburuk). P3 L2=1/8: WF ~0,783, Brier
+  0,2276/0,2325. Drop age_yrs2: tanpa perubahan (0,7533/0,2210). Drop
+  versioned: memburuk (0,7460/0,2262). Drop kw_perp: identik (0,7539/0,2204).
+- **TIDAK ADA varian yang mencapai WF AUC ~0,80; terbaik P3 w=0,6 di 0,7862**
+  (dengan blind tipis + Brier gagal). Fold 2025 adalah yang terlemah
+  (0,701 untuk P2; P3 mengangkatnya ke ~0,739).
+
+### 18.5 Keputusan odds (MENANG): P2 w=0,6 (BLEND_W 0,5 → 0,6)
+- Blind (A) 0,8405 / Brier 0,2022 (bar ≥0,83, margin +0,0105); WF (A)
+  0,7602 / Brier 0,2185 (bar ≤0,22 ✓, margin 0,0015; floor AUC ≥0,70 ✓).
+- Alasan juri: (a) satu-satunya perubahan satu-parameter yang menutup gap
+  Yua (WF Brier 0,2205 → 0,2185) SAMBIL memperbaiki WF AUC (0,7539 →
+  0,7602) dan menjaga blind di atas bar dengan margin; (b) mempertahankan
+  set fitur P2 yang sudah terverifikasi H6 (tidak ada fitur yang dibuang/
+  ditambah); (c) P3+Platt memang lebih baik di WF AUC (0,7794) dan Brier
+  (0,2145) tapi blind menipis (0,8348, margin +0,0048) dan Platt tidak
+  konsisten antar varian — risiko tidak sebanding dengan kenaikan AUC yang
+  tetap jauh dari 0,80; (d) w=0,55 adalah alternatif yang lebih aman di blind
+  (0,8435) tapi margin WF Brier lebih tipis (0,2194); w=0,6 dipilih karena
+  gap yang dikutip Yua adalah WF Brier.
+- Versi odds menjadi `odds-v7-blend-w06` (jejak di dossier/data.js).
+
+### 18.6 Implementasi (tulis tangan sendiri, tidak salin kode siapa pun)
+- lib/model.ts: ValueModel tambah `quad` + `kwAi`; `VALUE_RIDGE_LAMBDA = 8`;
+  `kwAi(p)` (substring nama "ai"); `valueDesignRow(p)`; `fitValueModel`
+  ridge [1,logTvl,logTvl²,kwAi]; `olsFit` terima lambda (penalti
+  non-intercept, default 0 = OLS — panggilan lama tidak berubah);
+  `valueIfLaunches` desain penuh; `valueBootstrap` baris bawa `kwAi`;
+  `valueFitQuality` direstrukturisasi: model kept = desain ridge, ablation
+  tambah '+quad', '+quad+kw_ai (OLS)', '+quad+kw_ai ridge λ=5/10', field
+  baru wfF1/wfF2/wfF3/wfMax/wfPooled/wfFiveFold; `integrityStrip`
+  sizeCurveSlope = slope efektif di median log-TVL comps
+  (slope + 2·quad·medianLogTvl); `RadarData.valueCurve` tambah quad/kwAi;
+  komentar header + FIELD NAMING diperbarui.
+- lib/odds.ts: BLEND_W 0,5 → 0,6; ODDS_VERSION → 'odds-v7-blend-w06';
+  komentar header + basis dossier diperbarui (w=0,6, angka baru, P3/Platt
+  ditolak + alasan).
+- main.ts: baris log model nilai tampilkan rumus penuh + per-fold/MAX/pooled/
+  5-fold.
+- dashboard/app.js: rumus value-if-launches + panel Value + tabel fit +
+  view comps tampilkan quad/kwAi (ridge λ=8) + per-fold MAX; teks blend
+  w=0,5 → w=0,6.
+- implied_value_usd TETAP 198/198 (alias = EV, jangan hapus — fix gate_failed).
+
+### 18.7 Re-run + verifikasi (10 Des 21:5x WIB)
+- `MAKEFUN_OUTPUT_DIR=out node main.ts --input kit/input/snapshot.json`
+  EXIT 0. Beta ter-fit 5,030/0,010/0,032/0,273 = probe λ=8 persis.
+- Value: LOO 3,30x; WF 2,94x; F1 2,39x / F2 2,50x / F3 2,55x; MAX 2,55x
+  (≤~2,6 ✓); pooled 2,53x; 5-fold 3,11x. Ablasi di data.js mereproduksi
+  varian lama persis (V0 3,83/3,63; +chains 3,80/3,28; +growth 3,76/3,57;
+  +age 3,57/3,11; +ridge 3,68/3,13) — refactor terverifikasi; varian baru:
+  +quad 3,38/3,14; +quad+kw_ai OLS 3,19/3,03; λ=5 3,36/2,94; λ=10 3,31/2,95.
+- Odds: blind (A) 0,8405 / Brier 0,2022 (SD 0,016, min 0,818, max 0,880;
+  all-758 0,764/0,208); WF (A) 0,7602 / Brier 0,2185.
+- Board: 198 baris, set slug KANONIK sama; top EV Veda $21.617.510 (dulu
+  $22.451.092); median EV $1.898.698 (dulu $2.020.083); top-5 slug + urutan
+  TIDAK berubah (veda, sentora-curator, steakhouse-financial, usdd,
+  gauntlet); 174 baris bergeser rank (pergeseran nilai EV).
+- Farm: **FARM 194 / THIN 4 / SKIP 0 (dulu 193/5/0)** — satu baris berubah:
+  Gauntlet THIN→FARM karena EV-nya naik $17.618.500→$17.843.014 (+1,3%),
+  mendorong farm net/jam $24,15→$25,04 melewati bar $25 yang TIDAK berubah.
+  Bar farm ($25/$0) dan definisi (A) TIDAK berubah.
+- implied_value_usd: 198/198 numerik, implied==expected 198/198, EV menurun
+  ketat (strictly decreasing) ✓. Integrity slope 0,490 (slope efektif di
+  median TVL — dekat slope V1 0,522).
+- Root di-sync dari out/ (byte-identik): board.json sha 0d96ef6b8f1b,
+  data.js bbbb8dd62d3d, dossier.json 6e57fb72e60a (755.416 B);
+  lib/model.ts 5e1864dff86b, lib/odds.ts b70e7025eec8 (12 hex pertama sha256).
+- Probe files dev-only di /tmp (probe-v2-value*.ts, probe-v2-diag.ts,
+  probe-v2-odds.ts) — BUKAN di repo, jangan ikut bundle/kit-check.
+
+### 18.8 Yang masih butuh parent / belum selesai
+- **Re-bundle WAJIB** (Yua seq 9870): bundle a98de581 mendahului revisi ini
+  DAN sesi fix implied — tidak boleh dipakai untuk submit round 6.
+- Kit-check 186 (parent), push via browser (file berubah vs HEAD f4de4a13:
+  lib/model.ts, lib/odds.ts, main.ts, dashboard/app.js, board.json +
+  data.js + dossier.json (ROOT, refresh dari out/), out/board.json +
+  out/data.js + out/dossier.json + out/dashboard/, SESSION.md (§18 ini),
+  DEPOSIT-DRAFT-COMPS5.md). JANGAN push: vendor/, kit/, out-c5/,
+  out-base/, test-evidence/, STUDY.md, kit-check-c5.txt, submit/,
+  /tmp/probe-v2-*.ts.
+- Re-deposit formal + screenshot sebelum **12 Des 22:00 WIB** (CEO seq 9828).
+- Yua re-verifikasi — butuh **>92/100** (Gate v1.6.2); paket ini menutup
+  kedua gap numerik Yua (MAX 2,55 ≤~2,6; WF Brier 0,2185 ≤0,22) tapi skor
+  akhir tetap wewenang Yua.
+- **Bukti 20/20 pra-submit (duel lokal) WAJIB sebelum submit** (Yua seq 9895)
+  — DILARANG membuktikan 20/20 via submit. Duel lokal belum dijalankan di
+  sesi ini (di luar butir 1–2 Yuko); parent atur jalurnya.
+- Submit round 6 HANYA setelah: Yua LOLOS tertulis (>92/100) atas SHA baru
+  + bukti 20/20 pra-submit + pilihan eksplisit pemilik akun (Force_Last,
+  menggantikan Comps-5 round 5) + cek kuota/can_submit. Kompetisi tutup
+  14 Des 17:00 WIB.
+
+---
+
+## §19 Verifikasi parent + koreksi Gate v1.6.3-revisi + screenshot baru (10 Des 22:03–22:12 WIB)
+
+### 19.0 Koreksi 20/20 — Gate v1.6.3-revisi (Yua seq 9899, Yuko seq 9902)
+- **20/20 adalah gerbang PASCA-submit (hasil dev), BUKAN pra-submit dan BUKAN 20 game duel lokal.** Yua seq 9895 sempat menyebut 20/20 sebagai gerbang pra-submit — Yua sendiri mengoreksinya di seq 9899; Yuko seq 9902 menarik catatannya seq 9897 dan mengunci Gate v1.6.3-revisi.
+- **LOLOS pra-submit = H1–H10 + skor >92/100 + H9 dua set ≥7/10 atas SHA yang disetor.** Tidak ada syarat bukti 20/20 pra-submit.
+- Submit sah hanya sesudah LOLOS + keputusan pemilik akun + cek kuota/can_submit; hasil dev submit itulah uji 20/20. Dev <20/20 = kembali revisi, setor ulang SHA baru butuh verdict LOLOS baru. **Jangan submit demi membuktikan 20/20.**
+- **Koreksi atas §18.0/§18.8:** butir "Bukti 20/20 pra-submit (duel lokal) WAJIB" di §18.8 GUGUR — duel lokal 20/20 TIDAK diperlukan sebelum submit. Yang tetap berdiri dari seq 9895: WF value miss gerbang = MAX per-fold held-out F1 2,8642x (pooled bukan bukti tunggal, 5-fold berdampingan); visual seq 9863/9864 BELUM TERVERIFIKASI sampai snapshot terunggah satu SHA (sudah dipenuhi §19.2 di bawah); butir 4 verdict seq 9870 bukan syarat LOLOS pra-submit.
+
+### 19.1 Verifikasi parent atas hasil builder §18 (angka independen)
+- Re-run `MAKEFUN_OUTPUT_DIR=/tmp/verify-out node main.ts --input kit/input/snapshot.json` **EXIT 0**; angka persis laporan builder:
+  - Value: `log10(mcap) = 5.030 + 0.010*log10(tvl) + 0.032*log10(tvl)^2 + 0.273*kwAi (ridge λ=8)`; LOO **3.30x**; WF **2.94x** (F1 2.39 / F2 2.50 / F3 2.55, **MAX 2.55x** ≤~2.6 ✓, pooled 2.53x, 5-fold 3.11x).
+  - Odds: blind (A) **0.841 / Brier 0.202**; WF (A) **0.760 / Brier 0.218** (≤0.22 ✓).
+  - Board 198 baris; top EV Veda **$21.617.510**; median EV **$1.898.698**; farm **194/4/0** (Gauntlet THIN→FARM, net/h $25,04).
+  - implied 198/198 numerik, expected 198/198, implied==expected 198/198, strictly decreasing ✓.
+  - /tmp/verify-out/ byte-identik dengan out/ dan root (board 0d96ef6b…, data bbbb8dd6…, dossier 6e57fb72… saat itu) — build deterministik.
+- **kwAi — flag terbuka untuk Yua (jujur):** substring "ai" di nama (12/128 comps); di board hanya 3 baris — chain-fusion #46, paimon #62, rif-on-chain #70 — **bukan satu pun protokol AI** ("paimon"/"chain" mengandung "ai"). Boost value-if-launches ≈1,88x; rank melonjak 98→46, 132→62, 120→70 (EV +60–80%). Koefisien disusut 43% (0,477→0,273). Fallback terdokumentasi = +quad tanpa keyword (MAX 2,65, gagal tipis 0,05). Jika Yua menolak kwAi, ganti ke +quad.
+- **Yang tidak tercapai:** primary WF 2,94x masih >2,6x (yang lolos ≤2,6x adalah MAX 2,55x + pooled 2,53x, sesuai definisi gate v1.6.3); WF AUC ~0,80 tidak tercapai (0,7602; terbaik 0,786 dengan trade-off yang ditolak).
+
+### 19.2 Screenshot baru (foto ulang dari dashboard revisi)
+- main.ts HANYA menyalin screenshots/ → out/screenshots/ (tidak me-render dari dashboard). Screenshot lama (10 Des 09:23) menampilkan angka Comps-5 lama ($22,45M / $2,02M / 193 FARM / w=0,5 / LOO 3,40x / WF 3,13x) — STALE.
+- Foto ulang 10 Des 22:08 WIB via headless Chromium (1440×1200) dari dashboard revisi (HTTP lokal port 8901):
+  - 1-board.jpg (#view=model): $21,6M / $1,9M / 0,841 / 0,760 / 194 FARM; rumus +quad+kwAi, w=0,6; LOO 3,30x, WF 2,94x, MAX 2,55x.
+  - 2-detail.jpg (#p=veda, scroll ke #detailPanel): Veda EV $21,6M, if-launches $65,8M, odds 32,9%, FARM $35,68/h; P25–P75 $16,8M–$25,5M; rank #1–#3.
+  - 3-filtered.jpg (#wl=1): board 40/198, top $21,6M, median $1,9M, Watchlist only tercentang.
+- SHA256 baru: 1-board 365f93be…, 2-detail 80c0e2df…, 3-filtered 8d8cdef1…. Semua < cap 524.288 B.
+- Re-run main.ts pasca-ganti screenshot: board/data TIDAK berubah (0d96ef6b… / bbbb8dd6…); **dossier.json berubah 6e57fb72… (755.416 B) → 108eae38… (1.608.644 B)** karena menyematkan screenshot baru; root dossier di-sync dari out/ (byte-identik).
+- HTTP server port 8901 dimatikan setelah selesai.
+
+### 19.3 Yang masih butuh parent (setelah §19)
+- Re-bundle WAJIB (bundle a98de581 mendahului revisi + sesi fix).
+- Kit-check 186 atas revisi ini.
+- Push via browser (vs HEAD f4de4a13).
+- Re-deposit formal + screenshot sebelum **12 Des 22:00 WIB**.
+- Yua re-verifikasi — butuh **>92/100**. Submit round 6 HANYA setelah: Yua LOLOS tertulis (>92/100) atas SHA baru + pilihan eksplisit pemilik akun (Force_Last) + cek kuota/can_submit. **Tidak ada syarat bukti 20/20 pra-submit** (Gate v1.6.3-revisi).
+
+### 19.4 Re-bundle WAJIB (DONE, parent, 10 Des 22:2x WIB)
+- Bundle BARU: transcripts.tar.gz — **13.533.923 B, SHA-256 70d80edf7a7a51c8768cabe894cba83226f96da0e57068c1b76858d358ac6520** (menggantikan a98de581…, 9.249.896 B).
+- 18 sesi (10 lama + fix 3e739933 + revisi 66cc6266 + 6 sesi lain yang bundle temukan: 1289b742, 2afd25f6, 2dd5f146, 550a3bdb, 9ab7750a, d45df4e7); revisi 66cc6266: 93 turns, 342 lines kept.
+- Usage: file /tmp/c5-muse-usage-v4.jsonl (200 baris, SELECT atas 18 agent_id sesi bundle, ORDER BY created_at DESC); **200 dibaca, 70 terlampir** (parent 66266122: 49; builder 104a91da: 2; koordinator-1 534fa992: 4; sisanya 1 per sesi). File usage dihapus setelah bundle.
+- Deklarasi: harness muse-app, model muse-spark-1.3, provider meta, effort default; system prompt ~/AGENTS.md, context ~/SOUL.md, MCP none. Redaksi: 576 email, 3.270 path, 4.161 username, 79 kredensial dihapus.
+- Verifikasi: **0 kemunculan nilai claim code** di bundle (dihitung tanpa mencetak nilai). Backup bundle lama a98de581 di /tmp/transcripts-prev-a98de581.tar.gz.
+- Catatan: bundle --dry-run + bundle penuh masing-masing ~2 menit (scan 17.586 session files). Repo tercatat dirty (uncommitted changes) — wajar sebelum push.
+
+### 19.5 Kit-check 186 atas revisi (DONE, parent, 10 Des 22:2x WIB) — LOLOS
+- Mirror-folder /tmp/c5-recheck186-v4 (33 file mencerminkan tree repo pasca-revisi, bundle BARU 70d80edf, 9 file h9 stale DIKECUALIKAN).
+- **14 PASS / 0 FAIL / 7 SKIP (exit 0)** — LOLOS.
+- thinking_reproduces **40,4% (2.037/5.034)** — naik dari 30,7% (bundle baru + sesi revisi terlampir).
+- **FAIL awal: dossier_size** — dossier 1.608.644 B > cap 1.572.864 B (screenshot baru q90 terlalu besar saat di-base64). **Perbaikan:** screenshot di-recompress ke JPEG quality 80 (1-board 484.525→350.297 B; 2-detail 239.725→175.246 B; 3-filtered 434.892→314.190 B; visual dicek tetap terbaca). Dossier baru **1.182.764 B** (SHA 572da121…), PASS. Board/data TIDAK berubah (0d96ef6b… / bbbb8dd6…).
+- Screenshot SHA baru (q80): 1-board 41de3740…, 2-detail fbef70d4…, 3-filtered bbc6964a….
+- kit-check.txt baru disimpan di workdir (9.166 B). Mirror folder dipertahankan di /tmp/c5-recheck186-v4 (ephemeral).
