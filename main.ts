@@ -1,14 +1,23 @@
-// Comps-4 — Fitted Odds Radar (token-radar-01, slot 3).
+// Comps-5 — Fitted Odds Radar, EV-ranked (token-radar-01, slot 4).
 //
-// A token launch radar that ranks pre-token protocols by an implied value and shows
-// a reader how to farm each one. Node 22, standard library only.
+// A token launch radar that ranks pre-token protocols by expected value (EV)
+// and shows a reader how to farm each one. Node 22, standard library only.
 //
 // The program reads the sealed snapshot from /input/snapshot.json (or --input
-// <file|dir>), calibrates the comps-2 value model and fits the token-odds model
-// (lib/odds.ts, logistic V6) on the snapshot's own protocols, builds the 198-row
-// canonical board, and writes /output/board.json, /output/data.js, /output/dashboard/
-// and /output/screenshots/ (copied from this repository), and /output/dossier.json
-// with buildDossier from vendor/makefun-board.ts.
+// <file|dir>), fits the log-log size curve on the snapshot's own 128 traded
+// comps and the token-odds blend (lib/odds.ts, odds-v7-blend), builds the
+// 198-row canonical board ranked by EV, and writes /output/board.json,
+// /output/data.js, /output/dashboard/ and /output/screenshots/ (copied from
+// this repository), and /output/dossier.json with buildDossier from
+// vendor/makefun-board.ts.
+//
+// EV definition (gate v1.6, Yua seq 9671): EV = value_if_launches x P(token),
+// where value_if_launches is the fitted size curve's prediction and P(token)
+// is the odds-v7-blend — the fitted chance the protocol ever records a token
+// (definition (A); horizon EVER — the snapshot carries no token launch dates).
+// Farm re-base (gate v1.6): capital $10,000, horizon 12 weeks, T-bill carry
+// 4% per year. Every number is recomputed from the frozen snapshot + the
+// deposited model at run time; no rival entry's numbers are copied.
 //
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
@@ -86,9 +95,14 @@ for (const name of shots) {
 writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: { max_files: 400, max_bytes: 4_194_304 } }));
 
 const v = radar.oddsValidation;
+const vf = radar.valueFitQuality;
+const top = board[0]!;
+const medEv = [...board].map((r) => r.implied_value_usd).sort((a, b) => a - b)[Math.floor(board.length / 2)]!;
 process.stdout.write(
   `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.earlySize} early, ${radar.liveSize} live set aside, ${radar.setAsideSize} set aside)\n` +
+    `token radar: value model log10(mcap) = ${radar.valueCurve.intercept.toFixed(3)} + ${radar.valueCurve.slope.toFixed(3)}*log10(tvl) on ${radar.valueCurve.comps} comps; LOO median miss ${vf.medianMiss.toFixed(2)}x, WF median miss ${vf.wfMiss.toFixed(2)}x\n` +
+    `token radar: EV top ${top.name} $${top.implied_value_usd.toLocaleString('en-US')} (if it launches $${top.value_if_launches_usd.toLocaleString('en-US')}, odds ${top.odds.toFixed(3)}), median EV $${medEv.toLocaleString('en-US')}\n` +
     `token radar: odds blind (A) AUC ${v.blindAuc.toFixed(3)} / Brier ${v.blindBrier.toFixed(3)} (SD ${v.blindSd.toFixed(3)}, min ${v.blindMin.toFixed(3)}, max ${v.blindMax.toFixed(3)}; all-758 ${v.blindAucAll758.toFixed(3)} / ${v.blindBrierAll758.toFixed(3)}); walk-forward (A) combined AUC ${v.wfAuc.toFixed(3)} / Brier ${v.wfBrier.toFixed(3)}\n` +
-    `token radar: farm verdicts FARM ${radar.verdictCounts.FARM} / THIN ${radar.verdictCounts.THIN} / SKIP ${radar.verdictCounts.SKIP}\n` +
+    `token radar: farm verdicts FARM ${radar.verdictCounts.FARM} / THIN ${radar.verdictCounts.THIN} / SKIP ${radar.verdictCounts.SKIP} (re-base: $10,000, 12 weeks, T-bill 4%)\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );
