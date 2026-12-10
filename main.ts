@@ -5,7 +5,7 @@
 //
 // The program reads the sealed snapshot from /input/snapshot.json (or --input
 // <file|dir>), fits the log-log size curve on the snapshot's own 128 traded
-// comps and the token-odds blend (lib/odds.ts, odds-v7-blend), builds the
+// comps and the token-odds ensemble (lib/odds.ts, odds-v8-ens50), builds the
 // 198-row canonical board ranked by EV, and writes /output/board.json,
 // /output/data.js, /output/dashboard/ and /output/screenshots/ (copied from
 // this repository), and /output/dossier.json with buildDossier from
@@ -13,7 +13,7 @@
 //
 // EV definition (gate v1.6, Yua seq 9671): EV = value_if_launches x P(token),
 // where value_if_launches is the fitted size curve's prediction and P(token)
-// is the odds-v7-blend — the fitted chance the protocol ever records a token
+// is the odds-v8-ens50 ensemble — the fitted chance the protocol ever records a token
 // (definition (A); horizon EVER — the snapshot carries no token launch dates).
 // Farm re-base (gate v1.6): capital $10,000, horizon 12 weeks, T-bill carry
 // 4% per year. Every number is recomputed from the frozen snapshot + the
