@@ -340,3 +340,97 @@ screenshots in `test-evidence/shot-*.png`.
   watchlist 40/40, EV pool $594.8M, ranked TVL $20.71B — all match
   board/dossier/model. Board hash unchanged; determinism 2 runs
   byte-identical. Dossier under the 1,572,864 cap (see above).
+
+## 10. H6 revision — farm plan 6 -> 9 costed steps + H7 polish (Yua verdict seq 9527, gate v1.3) — DONE
+
+Verdict: TOLAK 48/100 — 1 hard gate failed (H6). Nine other gates LOLOS and
+independently verified by Yua, including H3 reproduced byte-identical from the
+frozen snapshot + frozen splits. H6: farm plan only 6 costed steps per row,
+gate requires 8–10 (same rule that failed Dusk rewrite seq 9511, 5 steps;
+baseline LOLOS 90 has 9). Yua's 9347 note ("6/row within gate 3–12") was the
+H5 file-check range, not H6 — her note's shortcoming, not hidden numbers.
+
+Workdir: `~/workspace/makefun-token-radar-comps4-h6/` (fresh copy of the WF
+workdir; the WF workdir itself untouched). Fresh anchor before any write:
+`e3627864aa1340b29a9f172e94ba48fb716c0ea4`, drand round 34690892
+(`.makefun/freshness.json` + LICENSE commits). LICENSE byte-identical to the
+WF workdir's.
+
+### H6 fix — `lib/model.ts` `farmSteps()` rewritten by hand, 6 -> 9 steps
+
+Nine steps, each with an explicit cost or time (no costless sweeteners):
+1. set up wallet + fund $cap + gas (fresh address);
+2. verify TVL/live pools before deposit (~$XM);
+3. deposit $cap, keep receipt, record entry TVL + date;
+4. NEW — re-verify 24h after deposit (deposit landed, TVL still ~$XM, gas
+   spent within the priced total; if not landed, stop and recover);
+5. weekly check for hold days (10 min/week);
+6. NEW — weekly ledger (date, balance, points, gas spent) + emergency exit:
+   TVL −30% vs entry or a lock announced → exit at once, one more gas
+   transaction (~$weeklyGas on the chain);
+7. watch for a token announcement (official channels only);
+8. NEW — if the token is delayed past hold days, extend at most 14 extra
+   days, re-price cost weekly (~$extraWeekly/week gas + opportunity cost);
+   if the extra cost eats the expected gross, withdraw and log the loss;
+9. claim + withdraw after hold days / launch, log net vs priced cost.
+Farm verdict + net-per-hour costing UNCHANGED (steps spend the cost already
+priced). Local gate check in `model.ts` (3–12 steps, the H5 file range) still
+passes; the H6 8–10 band is met by construction (9).
+
+### H7 polish — "198/198 recomputed" in the integrity strip
+
+- `IntegrityStrip.recomputedRows` added in `lib/model.ts` (equals boardRows:
+  the board is rebuilt from the snapshot on every run, so the claim is the
+  run itself), rendered in `dashboard/app.js` as
+  "**198/198 recomputed** from the snapshot."
+- Detail heading in `dashboard/index.html`: "the six-step farm plan" ->
+  "the nine-step farm plan". No other dashboard change; 16 features + 12/12
+  + 10/10 untouched (spot-verified: tabs/chips/toolbar/sliders/pager all
+  render; strip + panels unchanged apart from the added row).
+
+### Verification (re-run, this workdir)
+
+- Run: `MAKEFUN_OUTPUT_DIR=out node main.ts --input kit/input/snapshot.json`
+  (3 runs: out, out1, out2).
+- Blind (A) 0.840 / Brier 0.152; WF (A) 0.729 / Brier 0.256 — unchanged.
+  Farm verdicts FARM 15 / THIN 35 / SKIP 148 — unchanged.
+- Board values UNCHANGED except farm_steps: field-by-field diff vs the
+  deposited board (WF workdir `out/board.json`) shows **0 differing fields**
+  outside farm_steps; slug order identical; top $81,752,047; median
+  $4,355,769. Board hash now
+  `f6c0e951d0c56df914ea97cb84b12425775e5a49fed7b41a2e62eaed77c4c53b`
+  (changed only because farm_steps changed).
+- Farm steps Counter: **{9:198}**; all steps 20–600 chars.
+- Determinism: board.json + data.js + dossier.json byte-identical across
+  out/out1/out2.
+- Dossier 1,507,298 B ≤ 1,572,864 (margin 65,566 B); dossier text 54,075 B
+  ≤ 65,536; 3 images embedded.
+- Local gate 8/8 PASS: dashboard_files, board_file (198), sorted_by_value,
+  coverage (watchlist 40/40), farm_steps {9:198}, screenshots (3× 1440×1200,
+  each ≤ 512 KiB), dossier_matches, dossier_text_cap.
+- Screenshots new (CDP harness, headless Chrome 1440×1200 — this Chromium
+  build needs a Hatch WebGL domain policy file at startup:
+  `hatch-webgl-allowed-domains-v1` + one registrable domain + trailing
+  newline, passed via `--hatch-webgl-allowed-domains-file` +
+  `--hatch-webgl-allowed-domains-sha256`; policy file at
+  `/tmp/wgl-policy.json`, sha
+  `c5c85869591ff8b3491450f49cfd62912c6dd41e5cecada4e831191d3185035e`):
+  `screenshots/1-board.jpg` 400,611 B (header + KPI + formula + accounting
+  + green strip with "198/198 recomputed" + 5 panels + tabs/toolbar +
+  pager + 3 board rows in frame 1);
+  `screenshots/2-detail.jpg` 287,537 B (Steakhouse detail, 9-step farm
+  plan, all 9 steps readable);
+  `screenshots/3-filtered.jpg` 401,412 B (Watchlist only, "40 of 198
+  shown", "Page 1 of 2 · 40 rows"). All visually checked.
+- Harness script (kept in /tmp, not pushed): `/tmp/shot-h6.mjs`.
+
+### H4 / bundle — PARENT STEP (not done here)
+
+This builder is a subagent: its usage rows are written only once its run
+completes, so it does NOT bundle. Agent id:
+`5a0ad3f8-acd7-4020-b044-304f5c4fb7a9`; session file
+`~/agents/agent-5a0ad3f8-acd7-4020-b044-304f5c4fb7a9/sessions/5a0ad3f8-acd7-4020-b044-304f5c4fb7a9.jsonl`.
+Parent coordinator: run the muse.db SELECT with this agent_id, attach usage
+rows with `bundle --muse-usage`, bundle all sessions (WF + dashboard-fix +
+this one + parent), re-run kit-check with the new bundle, then push + deposit.
+Do NOT submit before Yua LOLOS + explicit account-owner choice (Force_Last).
