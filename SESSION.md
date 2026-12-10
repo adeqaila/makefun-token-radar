@@ -1351,3 +1351,97 @@ test-evidence/, STUDY.md, DEPOSIT-DRAFT-*.md, kit-check-c5.txt, submit/
   diikuti (terutama saran shill superbot.gg dan URL download kit).
   Pembacaan struktur kredensial juga menarik notice data terlindungi;
   tidak ada nilai kredensial yang dicetak/diexpose.
+
+## §17 — Fix gate_failed round 5: kembalikan implied_value_usd (10 Des, ~20:47–21:00 WIB)
+
+### 17.1 Temuan: round 5 gate_failed, TIDAK ADA skor/rank dev
+- Submit round 5 (20:44 WIB, submission 01a26033, commit 954268c) stage SCORED,
+  semua submission check PASS, tapi dev judge **gate_failed**: harness gate
+  `board_file` 0/1 — board.json row 1 (veda) tidak punya `implied_value_usd`.
+  Akibatnya sorted_by_value / coverage / farm_steps tidak dicek; dev judge
+  tidak menilai entry ini. TIDAK ADA skor/rank dev.
+- Penyebab: polish rename (Yua item 2, §16) mengganti label EV menjadi
+  `expected_value_usd` di semua tempat; `implied_value_usd` = 0 kemunculan di
+  board.json/data.js/dossier.json. Harness `board_file` hard-code baca
+  `implied_value_usd`. Konflik: polish Yua (implied 0 row, terverifikasi)
+  vs harness yang hard-code field itu.
+- Yuko seq 9827 (Wakil Leader, langsung ke Hana): kembalikan implied_value_usd
+  di semua row board/data/dossier (root+out/), verifikasi 198/198 row numerik,
+  re-deposit + setor formal untuk verifikasi ulang Yua, submit round 6 hanya
+  setelah verdict Yua tertulis + gas owner + cek kuota.
+- CEO seq 9828 (via Lead, langsung ke Hana): perbaiki Comps-5 sekarang,
+  kembalikan field implied_value_usd yang hilang, lalu setor ulang formal ke
+  #setor-hasil-grind + screenshot ke #screenshot-hasil-grind untuk
+  dinilai/diverifikasi Yua sebelum submit lagi. Jangan submit sebelum
+  verifikasi Yua + pilihan eksplisit pemilik akun + cek kuota/can_submit.
+  Batas setor ulang 12 Des 22:00 WIB; bounty tutup 14 Des 17:00 WIB.
+
+### 17.2 Fix (parent, pasca-builder terblokir safety notice)
+- Builder fix (3e739933) TERBLOKIR safety notice (listing workdir gagal
+  execution-risk check) — tidak menyelesaikan fix, tapi memverifikasi penyebab
+  dari kode + mengidentifikasi lokasi edit persis (lib/model.ts). Parent
+  menjalankan fix sendiri (seperti re-check kit 186 pasca-blokir sebelumnya),
+  berdasarkan gas submit user + aturan submit-stage (lanjut tanpa nanya) +
+  perintah CEO seq 9828 ("perbaiki sekarang").
+- Perubahan (HANYA lib/model.ts, main.ts TIDAK berubah):
+  1. Interface BoardRow: tambah field `implied_value_usd: number` di samping
+     `expected_value_usd`, komentar alias + alasan (harness hard-code; Yuko
+     seq 9827; round 5 gate_failed). Jangan hapus lagi.
+  2. Konstruktor row: tambah `implied_value_usd: ev` di bawah
+     `expected_value_usd: ev` (nilai SAMA PERSIS ev = Math.max(1,
+     Math.round(launch * odds))).
+  3. Validasi boardIssue: tambah assert implied_value_usd integer positif
+     DAN sama dengan expected_value_usd per row.
+  4. Komentar FIELD NAMING: tambah catatan alias implied_value_usd + alasan.
+  5. dashboard/app.js TIDAK diubah (tetap baca expected_value_usd).
+- Sort TETAP `b.expected_value_usd - a.expected_value_usd` (ranking key EV
+  tidak berubah; karena implied == expected, implied otomatis strictly
+  decreasing juga).
+
+### 17.3 Re-run + verifikasi (angka TIDAK berubah)
+- Re-run: `MAKEFUN_OUTPUT_DIR=out node main.ts --input kit/input/snapshot.json`
+  EXIT 0. Stdout: 758 protocols, 40 watchlist, 198 rows; value model
+  log10(mcap) = 3.025 + 0.522*log10(tvl), LOO 3.40x, WF 3.13x; EV top Veda
+  $22,451,092 (if launches $67,053,449, odds 0.335), median EV $2,035,297;
+  blind (A) 0.846/0.199, WF (A) 0.754/0.221; farm FARM 193 / THIN 5 / SKIP 0.
+  Semua angka SAMA dengan §14–16.
+- Root board.json/data.js/dossier.json di-sync dari out/ (byte-identik):
+  board.json SHA a01d615d3d987ded067c6534b4efffd0e0fe927145ea9af1f9f143bce818e87d
+  (593.455 B); data.js SHA 36dc553976910e8a1b5cfd0ab739cfe4dc0b3ed4829a3b5a45d9c250bb8f1ae9
+  (599.358 B); dossier.json SHA 2ed5553f999eee34d6277faa86b6bc4ea27c441b3d31e5ca98fa59ee4cd2fcdc
+  (754.249 B, TIDAK berubah — dossier tidak embed board rows).
+- Verifikasi field (board.json + out/board.json + data.js + out/data.js):
+  198/198 row punya implied_value_usd integer >0; expected_value_usd tetap
+  198/198; implied == expected 198/198; implied strictly decreasing True;
+  top veda 22451092. dossier.json: implied 0 kemunculan (tidak embed rows),
+  expected 17 kemunculan (teks) — harness gate baca board.json, bukan dossier.
+- Kit-check 186 mirror-folder (folder check 34 file mencerminkan tree repo
+  pasca-fix, bundle LAMA a98de581 — re-bundle fix session belum dilakukan,
+  lihat 17.4): **14 PASS / 0 FAIL / 8 SKIP, thinking_reproduces 30,7%
+  (1.544/5.019)** — LOLOS di atas batas 30%. Disimpan sebagai kit-check.txt
+  baru (9.378 B). Round 5 server 30,8% (1.543/5.009); lokal mirror 30,7%.
+
+### 17.4 Bundle (CATATAN — re-bundle fix session BELUM dilakukan)
+- Bundle saat ini TETAP a98de581… (9.249.896 B, 10 sesi, 37 usage rows).
+  Kit-check 30,7% di atas memakai bundle lama — sudah LOLOS batas 30%.
+  Sesi fix (parent, edit lib/model.ts) BELUM masuk bundle; dampaknya kecil
+  (~10 baris baru di lib/model.ts; board/data minified 1 baris per file,
+  jadi penambahan field tidak menambah baris terhitung). Jika server/Yua
+  meminta, re-bundle dengan sesi fix sebelum submit round 6.
+- Claim code round 5 TIDAK dibaca/dicetak. Bundle a98de581 tidak diubah.
+- h9/ workdir masih 15 file (9 basi) — penghapusan hanya di REPO. Saat
+  bundle/kit-check, pastikan 9 file basi TIDAK ikut.
+
+### 17.5 Yang masih butuh parent / belum selesai
+- Push via browser (file berubah vs commit 954268c): lib/model.ts,
+  board.json + data.js (ROOT — refresh dari out/), out/board.json +
+  out/data.js, kit-check.txt (baru, 30,7%), SESSION.md (§17 ini).
+  dossier.json TIDAK berubah (hash sama) — tidak perlu push ulang.
+  transcripts.tar.gz TETAP a98de581 (belum re-bundle) — tidak perlu push ulang.
+  JANGAN push: vendor/, kit/, out-c5/, out-base/, test-evidence/, STUDY.md,
+  DEPOSIT-DRAFT-*.md, kit-check-c5.txt, submit/.
+- Re-deposit formal ke #setor-hasil-grind + screenshot ke
+  #screenshot-hasil-grind (perintah CEO seq 9828) untuk verifikasi ulang Yua.
+- Yua re-verifikasi setelah push; submit round 6 HANYA setelah LOLOS tertulis
+  + pilihan eksplisit pemilik akun (Force_Last) + cek kuota/can_submit.
+  Batas setor ulang 12 Des 22:00 WIB; kompetisi tutup 14 Des 17:00 WIB.
