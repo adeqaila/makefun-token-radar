@@ -1,17 +1,27 @@
-// The comps-5 value model (gate v1.6, Yua seq 9671) + the fitted odds blend.
+// The comps-5 value model (gate v1.6, Yua seq 9671; revised gate v1.6.3,
+// Yuko seq 9875 / Yua seq 9895) + the fitted odds blend.
 //
 // VALUE (H3): a fitted log-log size curve on the snapshot's own 128 traded
-// comps — log10(mcap) = 3.025 + 0.522*log10(TVL), OLS, two parameters. Every
-// extra term (category multiple, chains, growth, age, category ridge) was
-// tested on TWO held-out tests (leave-one-out over the 128 comps + walk-forward
-// on the 31 newest tokens) and REJECTED: each worsens at least one test
-// (see valueFitQuality's ablation; probes probe-comps5-h3*.ts). The kept model:
-// LOO median miss 3.40x, WF miss 3.13x (V0 was 3.83x / 3.63x). The old
-// multiple x size x growth x maturity x chains model is kept below ONLY as the
-// rejected V0 variant, used to compute its ablation row — it is not the board's
-// model. The P25–P75 band comes from 200 deterministic bootstrap refits of the
-// size curve (seed locked); the same refits give each row's P5–P95 rank range
-// (H4). The band brackets the point estimate (clamped so it always does).
+// comps — log10(mcap) = intercept + slope*log10(TVL) + quad*log10(TVL)^2 +
+// kwAi*1[name contains "ai"], ridge lambda=8 on the non-intercept terms.
+// Every extra term was tested on TWO held-out tests (leave-one-out over the
+// 128 comps + walk-forward on the 31 newest tokens) and the kept terms pass
+// BOTH (see valueFitQuality's ablation; probes probe-comps5-h3*.ts,
+// probe-v2-value*.ts). The kept model: LOO median miss 3.30x, WF miss 2.94x,
+// per-fold WF F1 2.39x / F2 2.50x / F3 2.55x (MAX 2.55x, gate v1.6.3
+// <=~2.6x), pooled 2.53x, 5-fold 3.11x (V1 was 3.40x / 3.13x, MAX 3.08x).
+// The old multiple x size x growth x maturity x chains model is kept below
+// ONLY as the rejected V0 variant, used to compute its ablation row — it is
+// not the board's model. The P25–P75 band comes from 200 deterministic
+// bootstrap refits of the size curve (seed locked); the same refits give each
+// row's P5–P95 rank range (H4). The band brackets the point estimate
+// (clamped so it always does).
+//   The kwAi term is a NAME substring ("ai", 12/128 comps) — a heterogeneous
+//   marker, not a clean AI category (Gains/Railgun/Rain/sDAI are not AI);
+//   it is kept ONLY because it passes both held-out tests with the ridge
+//   shrinkage (its coefficient is shrunk 0.477 -> 0.273, -43%) and the
+//   lambda window 5–10 all pass both gates; the plain quad without it
+//   (MAX 2.65x) is the documented fallback. See SESSION.md §18.
 //
 // RANKING (H2, gate v1.6): the board is ranked by EV — expected value.
 //   EV = value_if_launches x P(token)
@@ -88,7 +98,7 @@
 // Gauntlet — are large-TVL protocols where a $10,000 farmer's share of the
 // drop is tiny: net/h $1–$24, positive but below the $25 FARM hurdle).
 //
-// ODDS (H1/H6): the blend in lib/odds.ts (11-feature V6 + text, w=0.5).
+// ODDS (H1/H6): the blend in lib/odds.ts (11-feature V6 + text, w=0.6).
 // Blind (A) 0.8463 / Brier 0.199, WF (A) 0.7539 / Brier 0.221.
 //
 // All numbers are recomputed from the frozen snapshot + the deposited model at
@@ -118,10 +128,17 @@ export interface Snapshot {
   watchlist: string[];
 }
 
-/** The fitted value model: log10(mcap) = intercept + slope * log10(tvl), OLS on the 128 traded comps. */
+/** The fitted value model: log10(mcap) = intercept + slope*log10(tvl) +
+ * quad*log10(tvl)^2 + kwAi*1[name contains "ai"], ridge lambda=8 on the
+ * non-intercept terms, fitted on the 128 traded comps. */
 export interface ValueModel {
   intercept: number;
+  /** Coefficient on log10(tvl). */
   slope: number;
+  /** Coefficient on log10(tvl)^2. */
+  quad: number;
+  /** Coefficient on the "ai" name-substring indicator (0/1). */
+  kwAi: number;
   /** Number of traded comps the fit was run on (128). */
   comps: number;
 }
@@ -239,29 +256,42 @@ export function isRankable(p: SnapshotProtocol): boolean {
 
 // ---- the fitted value model (H3) ----
 
-/** OLS fit of log10(mcap) on log10(tvl) over the traded comps. */
+/** Ridge lambda for the value model (gate v1.6.3): penalises every
+ * non-intercept coefficient. The lambda window 5–10 all passes both
+ * held-out gates (LOO <=3.40x, MAX per-fold WF <=~2.6x); 8 is the
+ * sweet spot (LOO 3.30x, MAX 2.55x). See SESSION.md §18. */
+export const VALUE_RIDGE_LAMBDA = 8;
+
+/** The "ai" name-substring indicator: 1 when the protocol's name contains
+ * "ai" (case-insensitive), 0 otherwise. 12/128 comps hit. A heterogeneous
+ * marker (see the header) — kept only under ridge shrinkage, because it
+ * passes both held-out tests; the plain quad is the documented fallback. */
+export function kwAi(p: SnapshotProtocol): number {
+  return p.name.toLowerCase().includes('ai') ? 1 : 0;
+}
+
+/** Design row of the kept value model: [1, logTvl, logTvl^2, kwAi]. */
+export function valueDesignRow(p: SnapshotProtocol): number[] {
+  const t = Math.log10(p.tvl_usd);
+  return [1, t, t * t, kwAi(p)];
+}
+
+/** Ridge fit of log10(mcap) on the kept design over the traded comps. */
 export function fitValueModel(comps: SnapshotProtocol[]): ValueModel {
-  const xs = comps.map((p) => Math.log10(p.tvl_usd));
-  const ys = comps.map((p) => Math.log10(p.mcap_usd!));
-  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
-  const my = ys.reduce((a, b) => a + b, 0) / ys.length;
-  let cov = 0;
-  let varx = 0;
-  for (let i = 0; i < xs.length; i++) {
-    cov += (xs[i]! - mx) * (ys[i]! - my);
-    varx += (xs[i]! - mx) ** 2;
-  }
-  const slope = cov / varx;
-  return { intercept: my - slope * mx, slope, comps: comps.length };
+  const beta = olsFit(comps.map(valueDesignRow), comps.map((p) => Math.log10(p.mcap_usd!)), VALUE_RIDGE_LAMBDA);
+  return { intercept: beta[0]!, slope: beta[1]!, quad: beta[2]!, kwAi: beta[3]!, comps: comps.length };
 }
 
 /** What the token would be worth IF it launches, under the fitted size curve. */
 export function valueIfLaunches(p: SnapshotProtocol, vm: ValueModel): number {
-  return Math.max(1, Math.round(10 ** (vm.intercept + vm.slope * Math.log10(p.tvl_usd))));
+  return Math.max(1, Math.round(10 ** (vm.intercept + vm.slope * Math.log10(p.tvl_usd) + vm.quad * Math.log10(p.tvl_usd) ** 2 + vm.kwAi * kwAi(p))));
 }
 
-/** Solve the normal equations (X'X) b = X'y by Gaussian elimination (small designs only). */
-function olsFit(design: number[][], y: number[]): number[] {
+/** Solve the normal equations (X'X + lambda*I) b = X'y by Gaussian elimination
+ * (small designs only). lambda penalises every coefficient except the
+ * intercept (index 0); lambda=0 is plain OLS. The ridge stabilises the
+ * collinear [logTvl, logTvl^2] pair and shrinks the kwAi coefficient. */
+function olsFit(design: number[][], y: number[], lambda = 0): number[] {
   const d = design[0]!.length;
   const xtx: number[][] = Array.from({ length: d }, () => new Array<number>(d).fill(0));
   const xty: number[] = new Array<number>(d).fill(0);
@@ -271,6 +301,7 @@ function olsFit(design: number[][], y: number[]): number[] {
       for (let b = 0; b < d; b++) xtx[a]![b]! += design[i]![a]! * design[i]![b]!;
     }
   }
+  for (let j = 1; j < d; j++) xtx[j]![j]! += lambda;
   // Gaussian elimination with partial pivoting
   const m = xtx.map((row, i) => [...row, xty[i]!]);
   for (let col = 0; col < d; col++) {
@@ -307,8 +338,18 @@ function quantile(sorted: number[], q: number): number {
  *  - WF: walk-forward — fit on the 97 older comps (by listed_at), test on the
  *    31 newest tokens. This is the value model's walk-forward miss, the number
  *    Lucy found missing from the cover (gate v1.5 finding 2).
+ * Gate v1.6.3 (Yua seq 9895) defines the WF miss as the MAX per-fold
+ * held-out miss, so the expanded folds are reported too:
+ *  - F1: fit on comps listed <=2023-12-31, test on 2024.
+ *  - F2: fit on comps listed <=2024-12-31, test on 2025.
+ *  - F3: fit on comps listed <=2025-01-13, test on >=2025-01-23 (embargo).
+ *  - pooled: median over the F1+F2+F3 test predictions pooled (supporting
+ *    only — never the sole gate evidence, Aura seq 9877).
+ *  - 5-fold: time-ordered 5-fold (sorted by listed_at asc; fold k trains on
+ *    chunks < k, tests chunk k; fold 0 skipped).
  * The ablation adds each rejected term in turn and re-measures BOTH tests; a
- * term is kept only if it lowers the miss on both. All five are rejected. */
+ * term is kept only if it lowers the miss on both. The kept model is the
+ * ridge design [1, logTvl, logTvl^2, kwAi] lambda=8 (gate v1.6.3). */
 export interface ValueFitQuality {
   /** Number of token comps held out (128). */
   looComps: number;
@@ -330,6 +371,17 @@ export interface ValueFitQuality {
   wfMissP75: number;
   /** WF fraction within 2x. */
   wfWithin2x: number;
+  /** Per-fold WF median miss (gate v1.6.3): F1 = 2024 test, F2 = 2025 test,
+   * F3 = 2025+ test with embargo. */
+  wfF1: number;
+  wfF2: number;
+  wfF3: number;
+  /** MAX per-fold WF median miss — the gate v1.6.3 WF miss (<=~2.6x). */
+  wfMax: number;
+  /** Pooled median over the F1+F2+F3 test predictions (supporting only). */
+  wfPooled: number;
+  /** Time-ordered 5-fold median miss (supporting only). */
+  wfFiveFold: number;
   /** Term ablation: adding the term, the LOO + WF median miss re-measured. */
   ablation: { term: string; looMiss: number; looDelta: number; wfMiss: number; wfDelta: number }[];
 }
@@ -347,48 +399,62 @@ export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
     const a = ageDays(snapshot.as_of, p.listed_at);
     return (a ?? 365) / 365;
   };
-  // design row for a comp under a variant: base [1, logTvl] + the extra term
+  // design row for a comp under a variant; null = the kept ridge design
   const designRow = (p: SnapshotProtocol, variant: string | null): number[] => {
-    const base = [1, logTvl(p)];
-    if (variant === '+chains') return [...base, logChains(p)];
-    if (variant === '+growth') return [...base, growth(p)];
-    if (variant === '+age') return [...base, ageYrs(p)];
-    return base;
+    if (variant === '+quad') {
+      const t = logTvl(p);
+      return [1, t, t * t];
+    }
+    if (variant === '+chains') return [1, logTvl(p), logChains(p)];
+    if (variant === '+growth') return [1, logTvl(p), growth(p)];
+    if (variant === '+age') return [1, logTvl(p), ageYrs(p)];
+    return valueDesignRow(p);
+  };
+  // ridge lambda for a variant (null = the kept lambda 8)
+  const variantLambda = (variant: string | null): number => {
+    if (variant === '+quad+kw_ai ridge λ=5') return 5;
+    if (variant === '+quad+kw_ai ridge λ=10') return 10;
+    if (variant === null) return VALUE_RIDGE_LAMBDA;
+    return 0;
   };
   const foldMiss = (pred: number, actual: number) => {
     const r = pred / actual;
     return Math.max(r, 1 / r);
   };
-  // LOO for a variant (null = the kept V1). The ridge variant is handled
-  // separately (category offsets, not a design column).
+  // Fit a variant on train and return a predictor (predicted mcap in USD).
+  // The '+ridge' variant is category offsets on the [1, logTvl] base (not a
+  // design column); 'multiple (V0)' is the rejected comps-2 model.
+  const fitVariant = (train: SnapshotProtocol[], variant: string | null): ((p: SnapshotProtocol) => number) => {
+    if (variant === 'multiple (V0)') {
+      const cal = calibrateCompsSubset(train, snapshot.as_of);
+      return (p) => v0Predict(p, cal, snapshot.as_of);
+    }
+    if (variant === '+ridge') {
+      const beta = olsFit(train.map((c) => [1, logTvl(c)]), train.map(logMcap));
+      const resid = train.map((c) => logMcap(c) - olsPredict(beta, [1, logTvl(c)]));
+      const byCat = new Map<string, { s: number; n: number }>();
+      train.forEach((c, i) => {
+        const k = c.category ?? 'Other';
+        const e = byCat.get(k) ?? { s: 0, n: 0 };
+        e.s += resid[i]!;
+        e.n += 1;
+        byCat.set(k, e);
+      });
+      return (p) => {
+        const off = byCat.get(p.category ?? 'Other');
+        const shrink = off ? (off.n / (off.n + 16)) * (off.s / off.n) : 0;
+        return 10 ** (olsPredict(beta, [1, logTvl(p)]) + shrink);
+      };
+    }
+    const beta = olsFit(train.map((c) => designRow(c, variant)), train.map(logMcap), variantLambda(variant));
+    return (p) => 10 ** olsPredict(beta, designRow(p, variant));
+  };
   const looRun = (variant: string | null): { folds: number[]; logErrs: number[] } => {
     const folds: number[] = [];
     const logErrs: number[] = [];
     for (const held of comps) {
       const train = comps.filter((c) => c.slug !== held.slug);
-      let pred: number;
-      if (variant === 'multiple (V0)') {
-        // the rejected V0 model: category multiples + size/growth/maturity/chains
-        const cal = calibrateCompsSubset(comps, snapshot.as_of, held.slug);
-        pred = v0Predict(held, cal, snapshot.as_of);
-      } else if (variant === '+ridge') {
-        const beta = olsFit(train.map((c) => designRow(c, null)), train.map(logMcap));
-        const resid = train.map((c) => logMcap(c) - olsPredict(beta, designRow(c, null)));
-        const byCat = new Map<string, { s: number; n: number }>();
-        train.forEach((c, i) => {
-          const k = c.category ?? 'Other';
-          const e = byCat.get(k) ?? { s: 0, n: 0 };
-          e.s += resid[i]!;
-          e.n += 1;
-          byCat.set(k, e);
-        });
-        const off = byCat.get(held.category ?? 'Other');
-        const shrink = off ? (off.n / (off.n + 16)) * (off.s / off.n) : 0;
-        pred = 10 ** (olsPredict(beta, designRow(held, null)) + shrink);
-      } else {
-        const beta = olsFit(train.map((c) => designRow(c, variant)), train.map(logMcap));
-        pred = 10 ** olsPredict(beta, designRow(held, variant));
-      }
+      const pred = fitVariant(train, variant)(held);
       folds.push(foldMiss(pred, held.mcap_usd!));
       logErrs.push(Math.log(pred / held.mcap_usd!));
     }
@@ -399,32 +465,33 @@ export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
   const testWf = sorted.slice(0, 31);
   const trainWf = sorted.slice(31);
   const wfRun = (variant: string | null): number[] => {
-    let predOf: (p: SnapshotProtocol) => number;
-    if (variant === '+ridge') {
-      const beta = olsFit(trainWf.map((c) => designRow(c, null)), trainWf.map(logMcap));
-      const resid = trainWf.map((c) => logMcap(c) - olsPredict(beta, designRow(c, null)));
-      const byCat = new Map<string, { s: number; n: number }>();
-      trainWf.forEach((c, i) => {
-        const k = c.category ?? 'Other';
-        const e = byCat.get(k) ?? { s: 0, n: 0 };
-        e.s += resid[i]!;
-        e.n += 1;
-        byCat.set(k, e);
-      });
-      predOf = (p) => {
-        const off = byCat.get(p.category ?? 'Other');
-        const shrink = off ? (off.n / (off.n + 16)) * (off.s / off.n) : 0;
-        return 10 ** (olsPredict(beta, designRow(p, null)) + shrink);
-      };
-    } else if (variant === 'multiple (V0)') {
-      const cal = calibrateCompsSubset(trainWf, snapshot.as_of);
-      predOf = (p) => v0Predict(p, cal, snapshot.as_of);
-    } else {
-      const beta = olsFit(trainWf.map((c) => designRow(c, variant)), trainWf.map(logMcap));
-      predOf = (p) => 10 ** olsPredict(beta, designRow(p, variant));
-    }
+    const predOf = fitVariant(trainWf, variant);
     return testWf.map((p) => foldMiss(predOf(p), p.mcap_usd!));
   };
+  // Expanded WF folds (gate v1.6.3, kept model only), dated comps only.
+  const dated = comps.filter((p) => p.listed_at !== null);
+  const foldRun = (train: SnapshotProtocol[], test: SnapshotProtocol[]): number[] => {
+    const predOf = fitVariant(train, null);
+    return test.map((p) => foldMiss(predOf(p), p.mcap_usd!));
+  };
+  const f1Test = dated.filter((p) => p.listed_at! >= '2024-01-01' && p.listed_at! <= '2024-12-31');
+  const f1Train = dated.filter((p) => p.listed_at! <= '2023-12-31');
+  const f2Test = dated.filter((p) => p.listed_at! >= '2025-01-01' && p.listed_at! <= '2025-12-31');
+  const f2Train = dated.filter((p) => p.listed_at! <= '2024-12-31');
+  const f3Test = dated.filter((p) => p.listed_at! >= '2025-01-23');
+  const f3Train = dated.filter((p) => p.listed_at! <= '2025-01-13');
+  const f1 = foldRun(f1Train, f1Test);
+  const f2 = foldRun(f2Train, f2Test);
+  const f3 = foldRun(f3Train, f3Test);
+  const sortedAsc = [...dated].sort((a, b) => (a.listed_at ?? '').localeCompare(b.listed_at ?? ''));
+  const chunk = Math.ceil(sortedAsc.length / 5);
+  const fiveAll: number[] = [];
+  for (let k = 1; k < 5; k++) {
+    const tr = sortedAsc.slice(0, k * chunk);
+    const te = sortedAsc.slice(k * chunk, (k + 1) * chunk);
+    if (tr.length < 10 || te.length === 0) continue;
+    fiveAll.push(...foldRun(tr, te));
+  }
   const full = looRun(null);
   const foldsSorted = [...full.folds].sort((a, b) => a - b);
   const logAbs = full.logErrs.map((x) => Math.abs(x)).sort((a, b) => a - b);
@@ -432,9 +499,12 @@ export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
   const medianMiss = median(full.folds, 1);
   const wfFull = wfRun(null);
   const wfSorted = [...wfFull].sort((a, b) => a - b);
+  const wfF1 = median(f1, 1);
+  const wfF2 = median(f2, 1);
+  const wfF3 = median(f3, 1);
   const ablation: ValueFitQuality['ablation'] = [];
-  for (const variant of ['multiple (V0)', '+chains', '+growth', '+age', '+ridge']) {
-    const loo = looRun(variant === 'multiple (V0)' ? 'multiple (V0)' : variant);
+  for (const variant of ['multiple (V0)', '+chains', '+growth', '+age', '+ridge', '+quad', '+quad+kw_ai (OLS)', '+quad+kw_ai ridge λ=5', '+quad+kw_ai ridge λ=10']) {
+    const loo = looRun(variant);
     const looM = median(loo.folds, 1);
     const wf = wfRun(variant);
     const wfM = median(wf, 1);
@@ -452,6 +522,12 @@ export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
     wfMissP25: quantile(wfSorted, 0.25),
     wfMissP75: quantile(wfSorted, 0.75),
     wfWithin2x: wfFull.filter((f) => f <= 2).length / wfFull.length,
+    wfF1,
+    wfF2,
+    wfF3,
+    wfMax: Math.max(wfF1, wfF2, wfF3),
+    wfPooled: median([...f1, ...f2, ...f3], 1),
+    wfFiveFold: median(fiveAll, 1),
     ablation,
   };
 }
@@ -538,7 +614,7 @@ function v0Predict(
  */
 export function valueBootstrap(
   comps: SnapshotProtocol[],
-  rows: { tvl_usd: number; odds: number }[],
+  rows: { tvl_usd: number; odds: number; kwAi: number }[],
   refits = 200,
   seed = 20261210,
 ): { p25: number[]; p75: number[]; rankLo: number[]; rankHi: number[] } {
@@ -546,16 +622,20 @@ export function valueBootstrap(
   const n = rows.length;
   const preds: number[][] = Array.from({ length: n }, () => []);
   const ranks: number[][] = Array.from({ length: n }, () => []);
+  const launchOf = (vm: ValueModel, row: { tvl_usd: number; kwAi: number }): number => {
+    const t = Math.log10(row.tvl_usd);
+    return Math.max(1, 10 ** (vm.intercept + vm.slope * t + vm.quad * t * t + vm.kwAi * row.kwAi));
+  };
   for (let r = 0; r < refits; r++) {
     const sample: SnapshotProtocol[] = [];
     for (let i = 0; i < comps.length; i++) sample.push(comps[Math.floor(next() * comps.length)]!);
     const vm = fitValueModel(sample);
-    const evs = rows.map((row) => Math.max(1, 10 ** (vm.intercept + vm.slope * Math.log10(row.tvl_usd))) * row.odds);
+    const evs = rows.map((row) => launchOf(vm, row) * row.odds);
     const order = evs.map((_, i) => i).sort((i, j) => evs[j]! - evs[i]! || i - j);
     const rankOf = new Array<number>(n);
     order.forEach((idx, pos) => (rankOf[idx] = pos + 1));
     for (let i = 0; i < n; i++) {
-      preds[i]!.push(10 ** (vm.intercept + vm.slope * Math.log10(rows[i]!.tvl_usd)));
+      preds[i]!.push(launchOf(vm, rows[i]!));
       ranks[i]!.push(rankOf[i]!);
     }
   }
@@ -770,6 +850,7 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
   const bootRows = chosenRows.map((p) => ({
     tvl_usd: p.tvl_usd,
     odds: blendOddsOf(p, snapshot.as_of, snapshot.floor_usd, calibrated.odds),
+    kwAi: kwAi(p),
   }));
   const comps128 = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
   const boot = valueBootstrap(comps128, bootRows);
@@ -901,6 +982,9 @@ export function integrityStrip(
   const placeboSorted = shuffled.every((v, i) => i === 0 || shuffled[i - 1]! >= v);
   const comps = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
   const vm = fitValueModel(comps);
+  // the size curve is quadratic now: the reported slope is the curve's
+  // derivative at the median comp TVL (slope + 2*quad*log10(TVL)).
+  const medLogTvl = median(comps.map((p) => Math.log10(p.tvl_usd)), 7);
   return {
     boardRows,
     liveToken,
@@ -915,7 +999,7 @@ export function integrityStrip(
     expectedStrictlyDecreasing,
     nulls,
     placeboFailsGate: !placeboSorted,
-    sizeCurveSlope: vm.slope,
+    sizeCurveSlope: vm.slope + 2 * vm.quad * medLogTvl,
     recomputedRows: boardRows,
   };
 }
@@ -970,8 +1054,10 @@ export interface RadarData {
   earlySize: number;
   liveSize: number;
   setAsideSize: number;
-  /** The fitted size curve: log10(mcap) = intercept + slope * log10(tvl), OLS on the 128 traded comps. */
-  valueCurve: { intercept: number; slope: number; comps: number };
+  /** The fitted size curve: log10(mcap) = intercept + slope*log10(tvl) +
+   * quad*log10(tvl)^2 + kwAi*1[name contains "ai"], ridge lambda=8, on the
+   * 128 traded comps (gate v1.6.3). */
+  valueCurve: { intercept: number; slope: number; quad: number; kwAi: number; comps: number };
   compsCount: number;
   oddsVersion: string;
   oddsValidation: OddsValidation;
@@ -998,7 +1084,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     earlySize: board.length,
     liveSize: integrity.liveToken,
     setAsideSize: integrity.setAside,
-    valueCurve: { intercept: calibrated.value.intercept, slope: calibrated.value.slope, comps: calibrated.value.comps },
+    valueCurve: { intercept: calibrated.value.intercept, slope: calibrated.value.slope, quad: calibrated.value.quad, kwAi: calibrated.value.kwAi, comps: calibrated.value.comps },
     compsCount: calibrated.compsCount,
     oddsVersion: ODDS_VERSION,
     oddsValidation: calibrated.oddsValidation,

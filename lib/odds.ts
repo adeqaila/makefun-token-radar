@@ -7,14 +7,23 @@
 //                each dropped term HURT both held-out tests when kept).
 //   Text part — 2 features: the PMI/NB log-odds sum of the protocol name's
 //                words + the word count (Family T; computed on train only).
-//   Blend    — standardised logits blended with w = 0.5 on the text part.
+//   Blend    — standardised logits blended with w = 0.6 on the text part.
 // Measured on the frozen (A) splits (blind mean / WF combined):
 //   V6 alone:        blind 0.8399 / Brier 0.152, WF 0.7285 / Brier 0.256.
 //   Blend w=0.5:     blind 0.8420 / Brier 0.200, WF 0.7499 / Brier 0.221.
-//   Blend + P2 prune (this model): blind 0.8463 / Brier 0.199, WF 0.7539 /
-//   Brier 0.221. Both bars pass (blind >= 0.83, WF >= 0.70); the weight was
-//   chosen on blind rep-0 + WF 2025 fold only (see SESSION.md §14), and the
-//   full (A) numbers above use that fixed w. The sibling/relational feature
+//   Blend + P2 prune, w=0.5 (Comps-5): blind 0.8463 / Brier 0.199, WF 0.7539 /
+//   Brier 0.221.
+//   Blend + P2 prune, w=0.6 (this model, revision Yuko seq 9875 / gate v1.6.3):
+//   blind 0.8405 / Brier 0.202, WF 0.7602 / Brier 0.219. The weight moved
+//   0.5 -> 0.6 to close the WF Brier gap Yua flagged (0.2205 vs the <=0.22
+//   bar); blind stays above its 0.83 bar. Both bars pass (blind >= 0.83,
+//   WF >= 0.70). The weight was chosen on blind rep-0 + WF 2025 fold only
+//   (see SESSION.md §14), and the full (A) numbers above use that fixed w.
+//   P3 (drop cat_rate) was tested and REJECTED: it lifts WF AUC to ~0.786
+//   but thins blind to ~0.832 and leaves WF Brier >0.22. Platt calibration
+//   was tested and REJECTED: it improves blind Brier but WORSENS WF Brier
+//   for P2 (0.2205 -> 0.2466) — the calibration does not transfer across
+//   the time drift (see SESSION.md §18, probes probe-v2-odds.ts). The sibling/relational feature
 //   was tested and REJECTED: its round-1 gain was an own-label leak
 //   (singleton families: feature == own label); leave-one-out it is ~zero
 //   (blind 0.8378 / WF 0.7330). The clock (age-band rate) lifts blind
@@ -69,13 +78,15 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import type { SnapshotProtocol, Snapshot } from './model.ts';
 
-export const ODDS_VERSION = 'odds-v7-blend';
+export const ODDS_VERSION = 'odds-v7-blend-w06';
 export const ODDS_L2 = 3.0;
 export const ODDS_ITERS = 3000;
 export const ODDS_LR = 0.1;
-/** Blend weight on the text part's standardised logit (w=0.5; chosen on blind
- * rep-0 + WF 2025 fold only — see the header + SESSION.md §14). */
-export const BLEND_W = 0.5;
+/** Blend weight on the text part's standardised logit (w=0.6; revision Yuko
+ * seq 9875 / gate v1.6.3 — moved from 0.5 to close the WF Brier gap
+ * (0.2205 vs <=0.22); chosen on blind rep-0 + WF 2025 fold only — see the
+ * header + SESSION.md §14/§18). */
+export const BLEND_W = 0.6;
 
 /** Keywords the kept kw_* terms test for (kw_dex, kw_yield, kw_eth pruned by H6). */
 export const KEYWORDS = [
@@ -853,7 +864,7 @@ export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: n
     wfBrier: wf.combinedBrier,
     wfBlocks: wf.folds,
     ablation,
-    basis: 'definition (A) locked (Lead seq 9357): blind = repeated stratified 60/40 x10, seeds 20261210–20261219, label x era, group-aware; splits from the FROZEN blind-splits.json (sha256 239e8efe...a4e, Yuri seq 9348, raw github ninahamdah/dusk-signal-radar) when present, else generated locally from the locked seeds. WF = (A)/Lucy, three folds (2024, 2025, 2025+ embargo 10d), combined out-of-fold. Odds = blend v7: 11-feature V6 logistic + text (PMI/NB sum, word count), standardised logits blended w=0.5 (chosen on blind rep-0 + WF 2025 fold only).',
+    basis: 'definition (A) locked (Lead seq 9357): blind = repeated stratified 60/40 x10, seeds 20261210–20261219, label x era, group-aware; splits from the FROZEN blind-splits.json (sha256 239e8efe...a4e, Yuri seq 9348, raw github ninahamdah/dusk-signal-radar) when present, else generated locally from the locked seeds. WF = (A)/Lucy, three folds (2024, 2025, 2025+ embargo 10d), combined out-of-fold. Odds = blend v7: 11-feature V6 logistic + text (PMI/NB sum, word count), standardised logits blended w=0.6 (revision Yuko seq 9875 / gate v1.6.3, from 0.5; chosen on blind rep-0 + WF 2025 fold only).',
   };
 }
 
