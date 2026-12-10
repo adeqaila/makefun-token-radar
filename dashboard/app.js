@@ -38,8 +38,8 @@
   }
 
   // ---- aggregates, all computed from the board
-  var rankedTvl = 0, evPool = 0, sumImplied = 0, imps = [];
-  board.forEach(function (r) { rankedTvl += r.tvl_usd; evPool += r.expected_value_usd; sumImplied += r.implied_value_usd; imps.push(r.implied_value_usd); });
+  var rankedTvl = 0, evPool = 0, sumExpected = 0, imps = [];
+  board.forEach(function (r) { rankedTvl += r.tvl_usd; evPool += r.expected_value_usd; sumExpected += r.expected_value_usd; imps.push(r.expected_value_usd); });
   imps.sort(function (a, b) { return b - a; });
   var medianImp = (imps[98] + imps[99]) / 2;
   var top = board[0];
@@ -65,17 +65,17 @@
   var catStats = {};
   board.forEach(function (r) {
     var c = catStats[r.category] || (catStats[r.category] = { n: 0, tvl: 0, imp: 0, wl: 0 });
-    c.n++; c.tvl += r.tvl_usd; c.imp += r.implied_value_usd; if (r.watchlist) c.wl++;
+    c.n++; c.tvl += r.tvl_usd; c.imp += r.expected_value_usd; if (r.watchlist) c.wl++;
   });
 
   // ---- farm economics recompute (model's own formulas, re-base v1.6; at
   // default settings it reproduces the deposited farm_net_per_hour_usd and
-  // farm_verdict exactly — implied value is EV, so the odds are NOT multiplied
+  // farm_verdict exactly — expected value is EV, so the odds are NOT multiplied
   // a second time)
   function econ(r, dropShare, horizon, deposit) {
     var capital = deposit !== undefined && deposit !== null ? deposit : r.farm_capital_usd;
     var hold = horizon > 0 ? horizon : r.farm_hold_days;
-    var gross = r.implied_value_usd * dropShare * (capital / (0.05 * r.tvl_usd));
+    var gross = r.expected_value_usd * dropShare * (capital / (0.05 * r.tvl_usd));
     var gas = 5 + gasPerWeek(r.chains) * (hold / 7);
     var tbill = capital * 0.04 * (hold / 365);
     var cost = gas + tbill;
@@ -83,7 +83,7 @@
     var net = gross - cost;
     var nph = net / ah;
     var share = capital / (0.05 * r.tvl_usd);
-    var breakeven = r.implied_value_usd * share > 0 ? cost / (r.implied_value_usd * share) : Infinity;
+    var breakeven = r.expected_value_usd * share > 0 ? cost / (r.expected_value_usd * share) : Infinity;
     return { gross: gross, gas: gas, tbill: tbill, cost: cost, ah: ah, net: net, nph: nph, verdict: nph >= 25 ? 'FARM' : nph >= 0 ? 'THIN' : 'SKIP', capital: capital, hold: hold, breakeven: breakeven };
   }
   function recomputeCounts(dropShare, horizon) {
@@ -102,7 +102,7 @@
     '<div><b>' + money(evPool) + '</b><span>EV pool</span></div></div>';
   $('kpis').innerHTML =
     '<div class="kpi"><b>' + it.boardRows + '</b><span>board rows</span></div>' +
-    '<div class="kpi"><b>' + money(top.implied_value_usd) + '</b><span>top EV &middot; ' + esc(top.name) + '</span></div>' +
+    '<div class="kpi"><b>' + money(top.expected_value_usd) + '</b><span>top EV &middot; ' + esc(top.name) + '</span></div>' +
     '<div class="kpi"><b>' + money(medianImp) + '</b><span>median EV</span></div>' +
     '<div class="kpi"><b>' + ov.blindAuc.toFixed(3) + '</b><span>odds blind (A) AUC</span></div>' +
     '<div class="kpi"><b>' + ov.wfAuc.toFixed(3) + '</b><span>walk-forward (A) AUC</span></div>' +
@@ -114,7 +114,7 @@
     'Value-if-launches = 10<sup>(' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL))</sup> &mdash; the fitted log-log size curve on the snapshot&rsquo;s own ' + R.compsCount + ' token comps. ' +
     'P(token) = the odds-v7-blend: an 11-feature logistic + a text score, standardised logits blended w=0.5 (blind (A) ' + ov.blindAuc.toFixed(3) + ', walk-forward (A) ' + ov.wfAuc.toFixed(3) + '). ' +
     'Odds horizon: EVER &mdash; the snapshot carries no token launch dates, so no time horizon is claimed. ' +
-    'The top of the board is ' + esc(top.name) + ' at ' + money(top.implied_value_usd) + ' EV (if it launches ' + money(top.value_if_launches_usd) + ', odds ' + pct(top.odds) + '); the median EV is ' + money(medianImp) + '.';
+    'The top of the board is ' + esc(top.name) + ' at ' + money(top.expected_value_usd) + ' EV (if it launches ' + money(top.value_if_launches_usd) + ', odds ' + pct(top.odds) + '); the median EV is ' + money(medianImp) + '.';
 
   // ---- protocol accounting
   var pctR = (it.boardRows / it.total * 100), pctL = (it.liveToken / it.total * 100), pctS = (it.setAside / it.total * 100);
@@ -139,7 +139,7 @@
     '<span class="ok">&#10003; INTEGRITY</span> &nbsp;&mdash;&nbsp; Ledger <b>' + it.boardRows + ' ranked + ' + it.liveToken + ' live-token + ' + it.setAside + ' set aside = ' + it.total +
     '</b>. Watchlist <b>' + it.watchlistPresent + '/' + it.watchlistTotal + '</b>. Excluded-category pre-token in board <b>' +
     it.excludedInBoard + '/' + it.excludedTotal + '</b> (0 of the Lead&rsquo;s 41). Hana-only slugs <b>' + it.hanaOnlyPresent + '/' + it.hanaOnlyTotal +
-    '</b>. Implied strictly decreasing: <b>' + (it.impliedStrictlyDecreasing ? 'yes' : 'NO') + '</b>. Nulls: <b>' + it.nulls + '</b>. Placebo (a shuffled ranking) fails the gate: <b>' +
+    '</b>. Expected strictly decreasing: <b>' + (it.expectedStrictlyDecreasing ? 'yes' : 'NO') + '</b>. Nulls: <b>' + it.nulls + '</b>. Placebo (a shuffled ranking) fails the gate: <b>' +
     (it.placeboFailsGate ? 'yes' : 'no') + '</b>. Size-curve slope <b>' + it.sizeCurveSlope.toFixed(2) + '</b>. <b>' + it.recomputedRows + '/' + it.boardRows + ' recomputed</b> from the snapshot. ' + peerFull + ' of ' + it.boardRows + ' rows carry 3 same-category comps.';
 
   // ---- five panels above the board
@@ -149,7 +149,7 @@
     bestFarms.map(function (r) { return esc(r.name) + ' <b>$' + r.farm_net_per_hour_usd.toFixed(2) + '/h</b>'; }).join(' &middot; ') + '. Net/h: FARM &ge; $25, Marginal &ge; $0, else SKIP. Re-base (gate v1.6): capital $10,000, hold 84 days (12 weeks), T-bill carry 4%/yr. Bar (gate v1.6.1, Yua seq 9681): FARM is the hurdle for active-time wages plus odds/scenario uncertainty; Marginal is break-even vs T-bill after gas and carry.</p>';
   $('panelReading').innerHTML =
     '<h3>Board reading &middot; how to read any row in 10 seconds &mdash; rank, value, odds, farm</h3>' +
-    '<p><b>Rank</b> is EV (expected value), highest first. <b>Implied</b> is the EV: value-if-launches &times; P(token). <b>If it launches</b> is what the token would be worth if it launches. <b>P25&ndash;P75</b> is the 200-refit bootstrap band on the EV. <b># &middot; Range</b> is the row&rsquo;s P5&ndash;P95 rank range over the same refits. <b>Odds</b> is the fitted chance it ever records a token. <b>Farm</b> is the verdict, <b>Net/h</b> its costing. <b>Status KEPT</b> means the row passed the rankable gate.</p>';
+    '<p><b>Rank</b> is EV (expected value), highest first. <b>Expected value</b> is the EV: value-if-launches &times; P(token). <b>If it launches</b> is what the token would be worth if it launches. <b>P25&ndash;P75</b> is the 200-refit bootstrap band on the EV. <b># &middot; Range</b> is the row&rsquo;s P5&ndash;P95 rank range over the same refits. <b>Odds</b> is the fitted chance it ever records a token. <b>Farm</b> is the verdict, <b>Net/h</b> its costing. <b>Status KEPT</b> means the row passed the rankable gate.</p>';
   $('panelValue').innerHTML =
     '<h3>Value model &middot; fitted size curve vs extra terms &mdash; comps from the snapshot&rsquo;s own ' + R.compsCount + ' tokens</h3>' +
     '<p>log<sub>10</sub>(mcap) = ' + R.valueCurve.intercept.toFixed(3) + ' + ' + R.valueCurve.slope.toFixed(3) + ' &middot; log<sub>10</sub>(TVL), OLS on the ' + R.compsCount + ' token comps. ' +
@@ -206,7 +206,7 @@
     '<option value="t3">Tier 3 &middot; ranks 101&ndash;198 (' + tierCounts.t3 + ')</option>';
 
   // ---- state
-  var state = { view: 'board', chip: 'all', q: '', cat: '', chain: '', tier: '', wOnly: false, fOnly: false, sort: 'implied', page: 1, dropShare: 7.5, horizon: 0 };
+  var state = { view: 'board', chip: 'all', q: '', cat: '', chain: '', tier: '', wOnly: false, fOnly: false, sort: 'expected', page: 1, dropShare: 7.5, horizon: 0 };
   var selected = null;
   var VIEWS = [['board', 'Board'], ['ledger', 'Ledger'], ['protocols', 'All protocols'], ['live', 'Live tokens'], ['comps', 'Priced comps'], ['model', 'Model & validation']];
   var CHIPS = [['all', 'All'], ['FARM', 'Farm now'], ['THIN', 'Marginal'], ['SKIP', 'Skip']];
@@ -273,12 +273,12 @@
     } else if (v === 'protocols') {
       h = '<h2>All protocols &middot; the 758-protocol universe by category</h2>' +
         '<p>The dashboard lists the ' + it.boardRows + ' ranked rows in full on the Board tab. The ' + (it.liveToken + it.setAside) + ' never-ranked protocols are accounted for by category below, not listed per-protocol: the dashboard data file carries the ranked board, and the ledger above proves the 758 sum.</p>' +
-        '<table class="mini"><tr><th>Category</th><th>Ranked</th><th>Ranked TVL</th><th>Implied total</th><th>Watchlist</th></tr>' +
+        '<table class="mini"><tr><th>Category</th><th>Ranked</th><th>Ranked TVL</th><th>Expected total</th><th>Watchlist</th></tr>' +
         cats.map(function (c) {
           var s = catStats[c];
           return '<tr><td>' + esc(c) + '</td><td>' + s.n + '</td><td>' + money(s.tvl) + '</td><td>' + money(s.imp) + '</td><td>' + s.wl + '</td></tr>';
         }).join('') + '</table>' +
-        '<p>' + cats.length + ' categories and ' + chains.length + ' chains across the ranked board. Ranked TVL <b>' + money(rankedTvl) + '</b>; implied total <b>' + money(sumImplied) + '</b>; EV pool <b>' + money(evPool) + '</b>.</p>';
+        '<p>' + cats.length + ' categories and ' + chains.length + ' chains across the ranked board. Ranked TVL <b>' + money(rankedTvl) + '</b>; expected total <b>' + money(sumExpected) + '</b>; EV pool <b>' + money(evPool) + '</b>.</p>';
     } else if (v === 'live') {
       h = '<h2>Live tokens &middot; ' + it.liveToken + ' protocols that already record a token</h2>' +
         '<p>Live-token protocols are never ranked &mdash; they already have a token, so there is no launch left to value. They are the pricing population: the model&rsquo;s ' + R.compsCount +
@@ -332,7 +332,7 @@
       if (state.fOnly && e.verdict === 'SKIP') return false;
       return true;
     });
-    var key = { implied: 'implied_value_usd', launch: 'value_if_launches_usd', odds: 'odds', net: 'farm_net_per_hour_usd', tvl: 'tvl_usd' }[state.sort];
+    var key = { expected: 'expected_value_usd', launch: 'value_if_launches_usd', odds: 'odds', net: 'farm_net_per_hour_usd', tvl: 'tvl_usd' }[state.sort];
     if (state.sort === 'net') {
       rows.sort(function (a, b) { return rowEcon(b).nph - rowEcon(a).nph; });
     } else {
@@ -347,7 +347,7 @@
     var start = (state.page - 1) * PAGE;
     var pageRows = rows.slice(start, start + PAGE);
     var recomp = !isDefaultEcon();
-    $('boardCount').textContent = '(' + rows.length + ' of ' + board.length + ' shown \u00b7 top ' + money(top.implied_value_usd) + ' \u00b7 median ' + money(medianImp) + (recomp ? ' \u00b7 recomputed' : '') + ')';
+    $('boardCount').textContent = '(' + rows.length + ' of ' + board.length + ' shown \u00b7 top ' + money(top.expected_value_usd) + ' \u00b7 median ' + money(medianImp) + (recomp ? ' \u00b7 recomputed' : '') + ')';
     $('boardBody').innerHTML = pageRows.map(function (r) {
       var e = rowEcon(r);
       return '<tr data-slug="' + esc(r.slug) + '"' + (selected === r.slug ? ' class="selected"' : '') + '>' +
@@ -357,8 +357,8 @@
         '<td>' + esc(r.chains[0]) + (r.chains.length > 1 ? ' <span class="chain-note">+' + (r.chains.length - 1) + '</span>' : '') + '</td>' +
         '<td>' + money(r.tvl_usd) + '</td>' +
         '<td>' + money(r.value_if_launches_usd) + '</td>' +
-        '<td><b>' + money(r.implied_value_usd) + '</b></td>' +
-        '<td>' + moneyShort(r.implied_p25_usd) + '&ndash;' + moneyShort(r.implied_p75_usd) + '</td>' +
+        '<td><b>' + money(r.expected_value_usd) + '</b></td>' +
+        '<td>' + moneyShort(r.expected_p25_usd) + '&ndash;' + moneyShort(r.expected_p75_usd) + '</td>' +
         '<td>' + pct(r.odds) + '</td>' +
         '<td>#' + r.rank_lo + '&ndash;#' + r.rank_hi + '</td>' +
         '<td><span class="verdict ' + e.verdict + '">' + e.verdict + '</span>' + (recomp ? '<span class="badge recomp">live</span>' : '') + '</td>' +
@@ -379,7 +379,7 @@
     } else {
       $('recomputeNote').textContent = 'Deposited assumptions: drop-share 7.5%, capital $10,000, hold 84 days (12 weeks), T-bill carry 4%/yr. Move a slider to recompute net/h and verdicts live.';
     }
-    $('boardNote').textContent = 'Implied value is the EV \u2014 value-if-launches \u00d7 P(token) \u2014 and is the board\u2019s rank. Odds are the fitted chance the protocol ever records a token. P25\u2013P75 is the 200-refit bootstrap band on the EV; # \u00b7 Range is the row\u2019s P5\u2013P95 rank range over the same refits. Net/h is the farm verdict\u2019s costing (re-base: $10,000, 84 days, T-bill 4%). Status KEPT means the row passed the rankable gate; the ' + (it.liveToken + it.setAside) + ' never-ranked protocols are accounted for above, not in this table.';
+    $('boardNote').textContent = 'Expected value is the EV \u2014 value-if-launches \u00d7 P(token) \u2014 and is the board\u2019s rank. Odds are the fitted chance the protocol ever records a token. P25\u2013P75 is the 200-refit bootstrap band on the EV; # \u00b7 Range is the row\u2019s P5\u2013P95 rank range over the same refits. Net/h is the farm verdict\u2019s costing (re-base: $10,000, 84 days, T-bill 4%). Status KEPT means the row passed the rankable gate; the ' + (it.liveToken + it.setAside) + ' never-ranked protocols are accounted for above, not in this table.';
   }
   function showDetail(slug) {
     var r = board.filter(function (x) { return x.slug === slug; })[0];
@@ -408,8 +408,8 @@
       '<dt>TVL</dt><dd>' + money(r.tvl_usd) + '</dd>' +
       '<dt>Fitted ratio (value &divide; TVL)</dt><dd>' + r.multiple.toFixed(3) + 'x (' + esc(r.category) + ')</dd>' +
       '<dt>If it launches</dt><dd>' + money(r.value_if_launches_usd) + '</dd>' +
-      '<dt>Implied value (EV)</dt><dd><b>' + money(r.implied_value_usd) + '</b></dd>' +
-      '<dt>P25&ndash;P75</dt><dd>' + money(r.implied_p25_usd) + ' &ndash; ' + money(r.implied_p75_usd) + '</dd>' +
+      '<dt>Expected value (EV)</dt><dd><b>' + money(r.expected_value_usd) + '</b></dd>' +
+      '<dt>P25&ndash;P75</dt><dd>' + money(r.expected_p25_usd) + ' &ndash; ' + money(r.expected_p75_usd) + '</dd>' +
       '<dt>Rank range</dt><dd>#' + r.rank_lo + ' &ndash; #' + r.rank_hi + ' (P5&ndash;P95 over 200 refits)</dd>' +
       '<dt>Token odds</dt><dd>' + pct(r.odds) + '</dd>' +
       '<dt>7-day change</dt><dd>' + (r.change_7d === null ? 'not reported' : (r.change_7d > 0 ? '+' : '') + r.change_7d.toFixed(1) + '%') + '</dd>' +
@@ -439,24 +439,24 @@
   }
   $('expCsv').addEventListener('click', function () {
     var rows = filtered();
-    var head = 'rank,slug,name,category,chains,tvl_usd,value_if_launches_usd,implied_value_usd,implied_p25_usd,implied_p75_usd,odds,rank_lo,rank_hi,farm_verdict,farm_net_per_hour_usd,status';
+    var head = 'rank,slug,name,category,chains,tvl_usd,value_if_launches_usd,expected_value_usd,expected_p25_usd,expected_p75_usd,odds,rank_lo,rank_hi,farm_verdict,farm_net_per_hour_usd,status';
     var lines = rows.map(function (r) {
       var e = rowEcon(r);
-      return [r.rank, r.slug, '"' + r.name.replace(/"/g, '""') + '"', '"' + r.category + '"', '"' + r.chains.join(';') + '"', r.tvl_usd, r.value_if_launches_usd, r.implied_value_usd, r.implied_p25_usd, r.implied_p75_usd, r.odds.toFixed(4), r.rank_lo, r.rank_hi, e.verdict, e.nph.toFixed(2), 'KEPT'].join(',');
+      return [r.rank, r.slug, '"' + r.name.replace(/"/g, '""') + '"', '"' + r.category + '"', '"' + r.chains.join(';') + '"', r.tvl_usd, r.value_if_launches_usd, r.expected_value_usd, r.expected_p25_usd, r.expected_p75_usd, r.odds.toFixed(4), r.rank_lo, r.rank_hi, e.verdict, e.nph.toFixed(2), 'KEPT'].join(',');
     });
     download('fitted-odds-radar-board.csv', head + '\n' + lines.join('\n'), 'text/csv');
   });
   $('expJson').addEventListener('click', function () {
     var rows = filtered().map(function (r) {
       var e = rowEcon(r);
-      return { rank: r.rank, slug: r.slug, name: r.name, category: r.category, chains: r.chains, tvl_usd: r.tvl_usd, value_if_launches_usd: r.value_if_launches_usd, implied_value_usd: r.implied_value_usd, implied_p25_usd: r.implied_p25_usd, implied_p75_usd: r.implied_p75_usd, odds: r.odds, rank_lo: r.rank_lo, rank_hi: r.rank_hi, farm_verdict: e.verdict, farm_net_per_hour_usd: parseFloat(e.nph.toFixed(2)), status: 'KEPT' };
+      return { rank: r.rank, slug: r.slug, name: r.name, category: r.category, chains: r.chains, tvl_usd: r.tvl_usd, value_if_launches_usd: r.value_if_launches_usd, expected_value_usd: r.expected_value_usd, expected_p25_usd: r.expected_p25_usd, expected_p75_usd: r.expected_p75_usd, odds: r.odds, rank_lo: r.rank_lo, rank_hi: r.rank_hi, farm_verdict: e.verdict, farm_net_per_hour_usd: parseFloat(e.nph.toFixed(2)), status: 'KEPT' };
     });
     download('fitted-odds-radar-board.json', JSON.stringify({ asOf: R.asOf, dropShare: state.dropShare / 100, horizonDays: state.horizon === 0 ? 'per-row' : state.horizon, rows: rows }, null, 2), 'application/json');
   });
   function resetAll() {
-    state = { view: state.view, chip: 'all', q: '', cat: '', chain: '', tier: '', wOnly: false, fOnly: false, sort: 'implied', page: 1, dropShare: 7.5, horizon: 0 };
+    state = { view: state.view, chip: 'all', q: '', cat: '', chain: '', tier: '', wOnly: false, fOnly: false, sort: 'expected', page: 1, dropShare: 7.5, horizon: 0 };
     $('q').value = ''; $('cat').value = ''; $('chain').value = ''; $('tier').value = '';
-    $('watchOnly').checked = false; $('farmOnly').checked = false; $('sort').value = 'implied';
+    $('watchOnly').checked = false; $('farmOnly').checked = false; $('sort').value = 'expected';
     $('dropShare').value = '7.5'; $('dropShareVal').textContent = '7.5%';
     $('horizon').value = '0'; $('horizonVal').textContent = 'per-row';
     renderChips(); renderBoard();
