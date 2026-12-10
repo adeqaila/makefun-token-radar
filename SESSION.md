@@ -434,3 +434,88 @@ Parent coordinator: run the muse.db SELECT with this agent_id, attach usage
 rows with `bundle --muse-usage`, bundle all sessions (WF + dashboard-fix +
 this one + parent), re-run kit-check with the new bundle, then push + deposit.
 Do NOT submit before Yua LOLOS + explicit account-owner choice (Force_Last).
+
+## 11. Polish — 3 polish non-blokir Yua seq 9544 (Yuko seq 9545, SEBELUM submit) — DONE
+
+Verdict LOLOS 90/100 sudah dikunci; polish ini TIDAK mengubah angka/board/model.
+Workdir: `~/workspace/makefun-token-radar-comps4-polish/` (fresh copy of the H6
+workdir; the H6 workdir itself untouched). Fresh anchor before any write:
+`abfb6561714b1e8196dbb0ab7ecc4edfbcea38f1`, drand round 34692507
+(`.makefun/freshness.json`). LICENSE byte-identical to the H6 workdir's
+(init writes its own LICENSE; moved out, ran init, verified sha256 match).
+
+### The 3 polish items (Yua seq 9544, ordered by Yuko seq 9545)
+
+1. [H1] README: repo README still said "Token Radar — comps-2" (title),
+   "The model (comps-2)", "six-step farm plan" (line 45), "the comps-2 model"
+   (Files list). All four spots fixed to Comps-4 / nine-step. README was NOT
+   in the H6 workdir — copied from the slot-2 workdir
+   (`~/workspace/makefun-token-radar/README.md`, the repo README at the LOLOS
+   commit, untouched by the Comps-4/WF/H6 pushes) and placed in this workdir.
+   No other README text touched (model-section figures left as-is per Yua's
+   narrow polish list — note: the size-clamp figure "0.40–2.50" in the model
+   section still describes the comps-2 text; parent may widen the README
+   rewrite later, it was NOT part of Yua's 3 items).
+2. [H7] Category dropdown frame 1 truncated ("All categorie"): the `<select
+   id="cat">` had no explicit width and the flex toolbar squeezed it — the
+   final "s" ran under the dropdown arrow (verified in the H6 screenshot,
+   tight crop). Fix: `#cat { min-width: 225px; }` in `dashboard/app.css`
+   (longest category "Uncollateralized Lending" is 25 chars; 225px fits it
+   plus padding plus arrow). Verified in the new screenshot: scrollWidth 223
+   = clientWidth 223, "All categories" fully visible with space before the
+   arrow. No other dashboard behaviour touched; 16 features + 12/12 + 10/10
+   untouched (toolbar now wraps Export JSON / Reset to a second row at 1440px
+   — cosmetic, board still shows 3 rows in frame 1).
+3. [H9] Ballot text: `h9/j1-vs-lead-r2.txt` criterion 5 "6 priced farm steps"
+   -> "9 priced farm steps". Only that phrase changed; ballot scores untouched.
+
+### Verification (re-run, this workdir)
+
+- `main.ts` run 3x (twice default /output, once MAKEFUN_OUTPUT_DIR=out):
+  blind (A) **0.840** / Brier 0.152; WF (A) **0.729** / Brier 0.256;
+  farm 15/35/148 — unchanged.
+- Board hash **f6c0e951d0c56df914ea97cb84b12425775e5a49fed7b41a2e62eaed77c4c53b**
+  — IDENTICAL to the LOLOS deposit (3 consecutive runs). `out/data.js`
+  byte-identical to H6. `out/dossier.json` 680,914 B (was 1,507,298 B — only
+  because the new screenshots are smaller JPEGs; dossier text 54,103 B,
+  still ≤ 65,536 cap; dossier shrank, did NOT grow).
+- Determinism: 3 runs byte-identical for board.json + data.js + dossier.json
+  (modulo the screenshot swap, which is the point of this polish).
+- Local gate **8/8 PASS**: dashboard_files (3), board_file 198,
+  sorted_by_value (strictly decreasing, top $81,752,047, median $4,355,769),
+  coverage watchlist 40/40, farm_steps {9:198}, screenshots (3x 1440x1200,
+  each ≤512 KiB), dossier_matches (680,914 B ≤ 1,572,864),
+  dossier_text_cap (54,103 B ≤ 65,536). 0 nulls, 0 rows >$100M.
+- New screenshots 1440x1200, visually checked (CDP harness, headless Chrome
+  /opt/meta-chromium/chrome with the Hatch WebGL domain-policy flags):
+  `screenshots/1-board.jpg` 171,499 B (dropdown "All categories" fully
+  visible; header/KPI/formula/accounting/green strip/5 panels/tabs/toolbar +
+  3 board rows in frame 1);
+  `screenshots/2-detail.jpg` 126,552 B (Steakhouse detail, complete readable
+  9-step farm plan, title "the nine-step farm plan");
+  `screenshots/3-filtered.jpg` 171,698 B (Watchlist only, "40 of 198 shown",
+  "Page 1 of 2 · 40 rows"). First filtered attempt caught the detail view
+  (viewport stayed scrolled at the detail); fixed by scrolling to top before
+  the shot. Harness script (kept in /tmp, not pushed): `/tmp/shot-polish.mjs`.
+  Chrome note: plain `chrome --headless` refuses to start in this VM
+  ("Hatch WebGL domain policy is required"); it needs
+  `--hatch-webgl-allowed-domains-file=/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt`
+  + `--hatch-webgl-allowed-domains-sha256=8097045f…264c6` (same flags the
+  Playwright audit runtime passes).
+
+### H4 / bundle — PARENT STEP (not done here)
+
+This builder is a subagent: its usage rows are written only once its run
+completes, so it does NOT bundle. Agent id:
+`b9570e94-d2d6-4c3c-953d-397d117eb050`; session file
+`~/agents/agent-b9570e94-d2d6-4c3c-953d-397d117eb050/sessions/b9570e94-d2d6-4c3c-953d-397d117eb050.jsonl`.
+Parent coordinator: run the muse.db SELECT with this agent_id, attach usage
+rows with `bundle --muse-usage`, bundle all sessions (H6 bundle sessions +
+this one + parent), re-run kit-check with the new bundle, then push + deposit.
+Changed files for the coordinator (vs LOLOS commit 85be722e): README.md (new
+in workdir — was never in the workdir before; push to repo root),
+dashboard/app.css, h9/j1-vs-lead-r2.txt, SESSION.md (§11), screenshots 3x,
+out/board.json + out/data.js (byte-identical — no change needed, do NOT push
+unless the coordinator's push list requires them), out/dossier.json
+(regenerated — smaller, new screenshots embedded).
+Do NOT submit before explicit account-owner choice (Force_Last).

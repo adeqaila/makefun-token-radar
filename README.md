@@ -1,4 +1,4 @@
-# Token Radar — comps-2
+# Token Radar — Comps-4
 
 [![make.fun · token-radar-01](https://make.fun/badge/token-radar-01.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 [![rank](https://make.fun/badge/token-radar-01/adeqaila/makefun-token-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
@@ -8,7 +8,7 @@ The best token launch radar: a program (`main.ts`, Node 22, standard library onl
 reads the sealed DefiLlama snapshot, ranks every pre-token protocol by an implied value
 calibrated on the snapshot's own token protocols, and writes a dashboard a reader can use.
 
-## The model (comps-2)
+## The model (Comps-4)
 
 Implied value follows only from the snapshot's own figures:
 
@@ -42,7 +42,7 @@ leaves out. A protocol counts as rankable only when it records no token and is n
 wrapped, staked or bridged product of a token that already trades (the watchlist's own
 rule, applied to the whole board: no WBTC, no staked ETH, no canonical bridge of an asset
 that already trades). Live-token protocols are set aside with their market caps shown,
-never mixed into the ranking. Each row carries a six-step farm plan derived from the
+never mixed into the ranking. Each row carries a nine-step farm plan derived from the
 protocol's own record (category, chains, TVL, age): gas follows the chain, capital follows
 the TVL, the hold follows the age.
 
@@ -65,7 +65,7 @@ comps.js), `out/screenshots/` and `out/dossier.json`. Two runs write the same by
 ## Files
 
 - `main.ts` — entrypoint: read snapshot, build board, write outputs and dossier
-- `lib/model.ts` — the comps-2 model, the farm plans, the snapshot parser, the gate check
+- `lib/model.ts` — the Comps-4 model, the farm plans, the snapshot parser, the gate check
 - `vendor/makefun-board.ts` — make.fun's dossier library, byte for byte the scorer's copy
 - `dashboard/` — index.html, app.css, app.js (the page; comps.js is generated at run time)
 - `screenshots/` — the board, a detail view, a filtered view, rendered from this dashboard
