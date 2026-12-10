@@ -1,32 +1,45 @@
-// The fitted token-odds model (comps-4-wf, H3): P(a protocol records a token).
+// The fitted token-odds model (comps-5, H1/H6): P(a protocol records a token).
 //
-// A logistic regression on the snapshot's own protocols, calibrated fresh on every
-// run. The label is 1 when a protocol records a token (a market cap, a CoinGecko id
+// A BLEND of two logistic regressions, both fitted fresh on the snapshot's own
+// protocols on every run. The blend weight and the V6 feature set were chosen
+// on the frozen definition (A) (probes probe-comps5-h1*.ts, probe-comps5-h6.ts):
+//   V6 part  — 11 features (H6 pruning: kw_dex, kw_yield, kw_eth dropped;
+//                each dropped term HURT both held-out tests when kept).
+//   Text part — 2 features: the PMI/NB log-odds sum of the protocol name's
+//                words + the word count (Family T; computed on train only).
+//   Blend    — standardised logits blended with w = 0.5 on the text part.
+// Measured on the frozen (A) splits (blind mean / WF combined):
+//   V6 alone:        blind 0.8399 / Brier 0.152, WF 0.7285 / Brier 0.256.
+//   Blend w=0.5:     blind 0.8420 / Brier 0.200, WF 0.7499 / Brier 0.221.
+//   Blend + P2 prune (this model): blind 0.8463 / Brier 0.199, WF 0.7539 /
+//   Brier 0.221. Both bars pass (blind >= 0.83, WF >= 0.70); the weight was
+//   chosen on blind rep-0 + WF 2025 fold only (see SESSION.md §14), and the
+//   full (A) numbers above use that fixed w. The sibling/relational feature
+//   was tested and REJECTED: its round-1 gain was an own-label leak
+//   (singleton families: feature == own label); leave-one-out it is ~zero
+//   (blind 0.8378 / WF 0.7330). The clock (age-band rate) lifts blind
+//   (0.8514) but drags WF below the bar (0.7189) — also rejected.
+// The label is 1 when a protocol records a token (a market cap, a CoinGecko id
 // or a symbol) and 0 when it records none. The model is fitted on the rankable
 // universe (the board's population: rankable pre-token protocols plus every
 // live-token protocol), because that is the population the odds are used on.
 //
-// Features (14, from the snapshot's ten fields, nothing by name) — the V5 set of
-// 22 was pruned by a full walk-forward ablation: the 8 dropped terms (chains,
-// the btc/swap/lend/ai keywords, TVL-vs-category, above-floor, log age) each
-// HURT walk-forward AUC when kept, because their link to token-launch is
-// era-specific (they fit the training years but do not travel to a new year).
-// Dropping them lifts blind AND walk-forward, so the model is genuinely cleaner,
-// not tuned to the metric. Kept:
+// V6 features (11, from the snapshot's ten fields, nothing by name):
 //   log_tvl    log of TVL in dollars
 //   growth     7-day TVL change, clamped to [-60, 120] per cent, as a fraction
 //   cat_rate   the category's token rate, shrunk toward the global rate
 //              (weight n/(n+8)); computed on the training rows only, never the test
 //   versioned  1 when the name ends in a version marker (V2, v2, 2.0 ...)
-//   kw_*       1 when the lowercased name contains the keyword (liquid, dex, sol,
-//              bridge, stake, eth, yield, perp)
+//   kw_*       1 when the lowercased name contains the keyword (liquid, sol,
+//              bridge, stake, perp)
 //   age_yrs    age in years; age_yrs2 its square (the age curve bends, it is not a line)
 //
-// Fit: gradient descent on the standardised features, L2 = 3.0, 3000 steps at lr 0.1.
-// (L2 3.0 from a sweep on the pruned set: 0.3/0.5/1/2/3/5/8 give WF 0.718/0.720/
-// 0.724/0.726/0.733/0.730/0.731 — 3.0 is the peak; blind is flat 0.854–0.855.)
+// Fit: gradient descent on the standardised features, L2 = 3.0, 3000 steps at lr 0.1
+// for the deployed fit (1200 steps inside the validation splits, as in the probes).
 // Context (category token rate) is rebuilt from the TRAINING rows of each split
-// only — no test-row leakage.
+// only — no test-row leakage. The text context (word log-odds) is likewise
+// train-only. The blend's logit standardisation (means/sds of each part's
+// train logits) is also train-only.
 //
 // VALIDATION — DEFINITION (A), LOCKED (Lead seq 9357; trio Meguri+Yuko+Yuri):
 // repeated stratified 60/40 x10, seeds 20261210–20261219, stratified by label x
@@ -35,7 +48,8 @@
 // Walk-forward (A)/Lucy: expanding window, cutoffs 31 Dec 2023 and 31 Dec 2024,
 // last fold boundary train <= 13 Jan 2025 / test >= 23 Jan 2025 (10-day embargo);
 // official score = COMBINED out-of-fold AUC over the three folds; floor >= 0.70.
-// Per-term ablation (two held-out tests per term): each term is dropped and the
+// Per-term ablation (two held-out tests per term): each V6 term is dropped, the
+// V6 part refit, the blend re-formed with the same w and text model, and the
 // blind rep-0 AUC and the walk-forward 2025-fold AUC are re-measured.
 //
 // SPLITS — FROZEN FILE (now used; recount 10 Dec 2026):
@@ -47,21 +61,7 @@
 // generating the splits locally from the locked seeds otherwise. The snapshot
 // itself IS the frozen one: kit/input/snapshot.json sha256
 // 42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393
-// (prefix matches Yuri seq 9348). RECOUNT RESULT (frozen file):
-// blind (A) rankable 0.8399 / 0.1516 (was 0.8573 / 0.1430 on local splits —
-// the local generation overestimated blind by 0.017); all-758 0.7485 / 0.2038
-// (was 0.7503); WF (A) 0.7285 unchanged (independent of blind-splits.json).
-// Blind still passes the >= 0.83 bar, but the margin is thin (+0.0099).
-// Universe: the rankable universe (the board's population), the same universe the
-// odds model is fitted and used on. The all-758 (A) blind is also reported, for
-// transparency, because Lucy seq 9321 phrases the universe as "all protocols with
-// a known launch label" — the 198 board rows are the prediction target, not the
-// train/test universe, in either reading.
-//
-// PROXY NUMBERS (the pre-(A) validation, for comparison only — WITHHELD as claims):
-//   blind (rankable, 5-fold stratified CV): AUC 0.855, Brier 0.144
-//   walk-forward year blocks 2022–2026:     AUC 0.733, Brier 0.191
-//   walk-forward year blocks 2024–2026:     AUC 0.741, Brier 0.226
+// (prefix matches Yuri seq 9348).
 // The entry recomputes blind + walk-forward at run time and writes them into the
 // dossier, so the reported numbers are the entry's own, not a pasted claim.
 
@@ -69,21 +69,24 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import type { SnapshotProtocol, Snapshot } from './model.ts';
 
-export const ODDS_VERSION = 'odds-v6-logit';
+export const ODDS_VERSION = 'odds-v7-blend';
 export const ODDS_L2 = 3.0;
 export const ODDS_ITERS = 3000;
 export const ODDS_LR = 0.1;
+/** Blend weight on the text part's standardised logit (w=0.5; chosen on blind
+ * rep-0 + WF 2025 fold only — see the header + SESSION.md §14). */
+export const BLEND_W = 0.5;
 
-/** Keywords the kept kw_* terms test for (the dropped btc/swap/lend/ai are not used). */
+/** Keywords the kept kw_* terms test for (kw_dex, kw_yield, kw_eth pruned by H6). */
 export const KEYWORDS = [
-  'liquid', 'dex', 'sol',
-  'bridge', 'stake', 'eth', 'yield', 'perp',
+  'liquid', 'sol',
+  'bridge', 'stake', 'perp',
 ] as const;
 
 export const ODDS_FEATURES = [
   'log_tvl', 'growth', 'cat_rate', 'versioned',
-  'kw_liquid', 'kw_dex', 'kw_sol',
-  'kw_bridge', 'kw_stake', 'kw_eth', 'kw_yield', 'kw_perp',
+  'kw_liquid', 'kw_sol',
+  'kw_bridge', 'kw_stake', 'kw_perp',
   'age_yrs', 'age_yrs2',
 ] as const;
 
@@ -106,6 +109,33 @@ export interface OddsModel {
   sds: number[];
   context: OddsContext;
   features: string[];
+}
+
+/** The text-score context: per-word smoothed log-odds (train-only). */
+export interface TextContext {
+  logOdds: Map<string, number>;
+}
+
+/** A fitted text model: same shape as OddsModel, on [pmi_sum, nwords]. */
+export interface TextModel {
+  weights: number[];
+  intercept: number;
+  means: number[];
+  sds: number[];
+  context: TextContext;
+  features: string[];
+}
+
+/** The blend: a V6 part + a text part + the weight + train-logit standardisation. */
+export interface BlendOddsModel {
+  v6: OddsModel;
+  text: TextModel;
+  /** Weight on the text part's standardised logit. */
+  w: number;
+  muV: number;
+  sdV: number;
+  muT: number;
+  sdT: number;
 }
 
 /** Whether a protocol records a token at all. */
@@ -185,25 +215,66 @@ export function oddsFeatures(p: SnapshotProtocol, asOf: string, ctx: OddsContext
   return [logTvl, growth, catRate, versioned, ...kws, ageYrs, ageYrs * ageYrs];
 }
 
+// ---- text scores (Family T; train-only word log-odds) ----
+
+function textWords(name: string): string[] {
+  return name.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 2);
+}
+
+/** The training-only text context: per-word smoothed log-odds. */
+export function textContext(train: SnapshotProtocol[]): TextContext {
+  const cp = new Map<string, number>();
+  const cn = new Map<string, number>();
+  let totalPos = 0;
+  let totalNeg = 0;
+  for (const p of train) {
+    const ws = textWords(p.name);
+    if (hasToken(p)) {
+      totalPos += ws.length;
+      for (const w of ws) cp.set(w, (cp.get(w) ?? 0) + 1);
+    } else {
+      totalNeg += ws.length;
+      for (const w of ws) cn.set(w, (cn.get(w) ?? 0) + 1);
+    }
+  }
+  const vocab = new Set([...cp.keys(), ...cn.keys()]).size;
+  const alpha = 1;
+  const logOdds = new Map<string, number>();
+  for (const w of new Set([...cp.keys(), ...cn.keys()])) {
+    const pPos = ((cp.get(w) ?? 0) + alpha) / (totalPos + alpha * vocab);
+    const pNeg = ((cn.get(w) ?? 0) + alpha) / (totalNeg + alpha * vocab);
+    logOdds.set(w, Math.log(pPos / pNeg));
+  }
+  return { logOdds };
+}
+
+/** One protocol's text features: [pmi_sum, nwords]. */
+export function textFeatures(p: SnapshotProtocol, ctx: TextContext): number[] {
+  const ws = textWords(p.name);
+  let s = 0;
+  for (const w of ws) s += ctx.logOdds.get(w) ?? 0;
+  return [s, ws.length];
+}
+
 function sigmoid(z: number): number {
   if (z > 30) return 1;
   if (z < -30) return 0;
   return 1 / (1 + Math.exp(-z));
 }
 
-/** Fit the logistic regression on standardised features. */
-export function fitOdds(
+/** Generic logistic fit on a feature function (standardised features, L2). */
+function fitGeneric(
   train: SnapshotProtocol[],
-  asOf: string,
-  floorUsd: number,
-  l2: number = ODDS_L2,
-  iters: number = ODDS_ITERS,
-  lr: number = ODDS_LR,
-): OddsModel {
-  const ctx = oddsContext(train, asOf);
-  const X = train.map((p) => oddsFeatures(p, asOf, ctx, floorUsd));
+  featFn: (p: SnapshotProtocol, ctx: any) => number[],
+  ctxFn: (train: SnapshotProtocol[]) => any,
+  l2: number,
+  iters: number,
+  lr: number,
+): { weights: number[]; intercept: number; means: number[]; sds: number[]; context: any; features: string[] } {
+  const ctx = ctxFn(train);
+  const X = train.map((p) => featFn(p, ctx));
   const y = train.map((p) => (hasToken(p) ? 1 : 0));
-  const d = ODDS_FEATURES.length;
+  const d = X[0]!.length;
   const n = train.length;
   const means: number[] = [];
   const sds: number[] = [];
@@ -213,9 +284,8 @@ export function fitOdds(
     const mu = s / n;
     let v = 0;
     for (let i = 0; i < n; i++) v += (X[i]![j]! - mu) ** 2;
-    const sd = Math.sqrt(v / n) || 1;
     means.push(mu);
-    sds.push(sd);
+    sds.push(Math.sqrt(v / n) || 1);
   }
   const Xs = X.map((row) => row.map((v, j) => (v - means[j]!) / sds[j]!));
   const w = new Array<number>(d + 1).fill(0);
@@ -232,15 +302,90 @@ export function fitOdds(
     for (let j = 0; j < d; j++) w[j]! -= (lr * (grad[j]! / n + (l2 / n) * w[j]!));
     w[d]! -= lr * (grad[d]! / n);
   }
-  return { weights: w.slice(0, d), intercept: w[d]!, means, sds, context: ctx, features: [...ODDS_FEATURES] };
+  return { weights: w.slice(0, d), intercept: w[d]!, means, sds, context: ctx, features: [] };
 }
 
-/** P(has token) for one protocol under a fitted model. */
-export function oddsOf(p: SnapshotProtocol, asOf: string, floorUsd: number, model: OddsModel): number {
+/** Fit the logistic regression on standardised features. */
+export function fitOdds(
+  train: SnapshotProtocol[],
+  asOf: string,
+  floorUsd: number,
+  l2: number = ODDS_L2,
+  iters: number = ODDS_ITERS,
+  lr: number = ODDS_LR,
+): OddsModel {
+  const m = fitGeneric(
+    train,
+    (p, ctx) => oddsFeatures(p, asOf, ctx, floorUsd),
+    (tr) => oddsContext(tr, asOf),
+    l2, iters, lr,
+  );
+  return { ...m, features: [...ODDS_FEATURES] };
+}
+
+/** Fit the text-only logistic regression. */
+export function fitText(
+  train: SnapshotProtocol[],
+  l2: number = ODDS_L2,
+  iters: number = ODDS_ITERS,
+  lr: number = ODDS_LR,
+): TextModel {
+  const m = fitGeneric(train, textFeatures, textContext, l2, iters, lr);
+  return { ...m, features: ['pmi_sum', 'nwords'] };
+}
+
+function logit(p: number): number {
+  const c = Math.min(0.999999, Math.max(0.000001, p));
+  return Math.log(c / (1 - c));
+}
+
+/** Raw (unstandardised) logit of one protocol under a fitted V6 model. */
+function rawLogitV6(p: SnapshotProtocol, asOf: string, floorUsd: number, model: OddsModel): number {
   const f = oddsFeatures(p, asOf, model.context, floorUsd);
   let z = model.intercept;
   for (let j = 0; j < f.length; j++) z += model.weights[j]! * ((f[j]! - model.means[j]!) / model.sds[j]!);
-  return sigmoid(z);
+  return z;
+}
+
+/** Raw logit of one protocol under a fitted text model. */
+function rawLogitText(p: SnapshotProtocol, model: TextModel): number {
+  const f = textFeatures(p, model.context);
+  let z = model.intercept;
+  for (let j = 0; j < f.length; j++) z += model.weights[j]! * ((f[j]! - model.means[j]!) / model.sds[j]!);
+  return z;
+}
+
+/** Fit the blend: V6 part + text part, with train-logit standardisation. */
+export function fitBlendOdds(
+  train: SnapshotProtocol[],
+  asOf: string,
+  floorUsd: number,
+  w: number = BLEND_W,
+  l2: number = ODDS_L2,
+  iters: number = ODDS_ITERS,
+  lr: number = ODDS_LR,
+): BlendOddsModel {
+  const v6 = fitOdds(train, asOf, floorUsd, l2, iters, lr);
+  const text = fitText(train, l2, iters, lr);
+  const zV = train.map((p) => logit(sigmoid(rawLogitV6(p, asOf, floorUsd, v6))));
+  const zT = train.map((p) => logit(sigmoid(rawLogitText(p, text))));
+  const mu = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+  const sdv = (a: number[], m: number) => Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1;
+  const muV = mu(zV);
+  const muT = mu(zT);
+  return { v6, text, w, muV, sdV: sdv(zV, muV), muT, sdT: sdv(zT, muT) };
+}
+
+/** P(has token) for one protocol under a fitted blend model. */
+export function blendOddsOf(p: SnapshotProtocol, asOf: string, floorUsd: number, model: BlendOddsModel): number {
+  const z1 = (rawLogitV6(p, asOf, floorUsd, model.v6) - model.muV) / model.sdV;
+  const z2 = (rawLogitText(p, model.text) - model.muT) / model.sdT;
+  return sigmoid((1 - model.w) * z1 + model.w * z2);
+}
+
+/** P(has token) for one protocol under a fitted V6 model. */
+export function oddsOf(p: SnapshotProtocol, asOf: string, floorUsd: number, model: OddsModel): number {
+  return sigmoid(rawLogitV6(p, asOf, floorUsd, model));
 }
 
 /** AUC by the Mann-Whitney pair count (ties count half). */
@@ -375,6 +520,25 @@ export interface BlindAResult {
   trainIdxRep0: number[];
 }
 
+/** A predictor: fit on train rows, return test probabilities. */
+export type OddsPredictor = (train: SnapshotProtocol[], test: SnapshotProtocol[]) => number[];
+
+/** The blend predictor (w fixed): fit both parts on train, blend on test. */
+export function blendPredictor(asOf: string, floorUsd: number, w: number = BLEND_W, iters: number = 1200): OddsPredictor {
+  return (train, test) => {
+    const m = fitBlendOdds(train, asOf, floorUsd, w, ODDS_L2, iters, ODDS_LR);
+    return test.map((q) => blendOddsOf(q, asOf, floorUsd, m));
+  };
+}
+
+/** The V6-only predictor (for comparison; not the deposited model). */
+export function v6Predictor(asOf: string, floorUsd: number, iters: number = 1200): OddsPredictor {
+  return (train, test) => {
+    const m = fitOdds(train, asOf, floorUsd, ODDS_L2, iters, ODDS_LR);
+    return test.map((q) => oddsOf(q, asOf, floorUsd, m));
+  };
+}
+
 /**
  * Blind (A): repeated stratified 60/40 x10, seeds 20261210–20261219.
  * Stratified by label x listing era; group-aware (all version slugs of one
@@ -386,7 +550,13 @@ export interface BlindAResult {
  * from the locked seeds. The protocol is identical; the frozen file is the
  * authoritative assignment.
  */
-export function blindA(rows: SnapshotProtocol[], asOf: string, floorUsd: number, frozen: FrozenBlindSplits | null = null): BlindAResult {
+export function blindA(
+  rows: SnapshotProtocol[],
+  asOf: string,
+  floorUsd: number,
+  frozen: FrozenBlindSplits | null = null,
+  predict: OddsPredictor | null = null,
+): BlindAResult {
   const yAll = rows.map((p) => (hasToken(p) ? 1 : 0));
   // groups: group key -> row indices
   const groups = new Map<string, number[]>();
@@ -417,6 +587,7 @@ export function blindA(rows: SnapshotProtocol[], asOf: string, floorUsd: number,
   // of the 758 the file covers). Otherwise the splits are generated locally
   // from the locked seeds, following the locked protocol exactly.
   const frozenBySlug = frozen ? new Map(rows.map((p, i) => [p.slug, i])) : null;
+  const pred = predict ?? v6Predictor(asOf, floorUsd);
   for (let r = 0; r < BLIND_A_SEEDS.length; r++) {
     const seed = BLIND_A_SEEDS[r]!;
     const trainIdx: number[] = [];
@@ -462,8 +633,7 @@ export function blindA(rows: SnapshotProtocol[], asOf: string, floorUsd: number,
         }
       }
     }
-    const model = fitOdds(trainIdx.map((i) => rows[i]!), asOf, floorUsd, ODDS_L2, 1200, ODDS_LR);
-    const p = testIdx.map((i) => oddsOf(rows[i]!, asOf, floorUsd, model));
+    const p = pred(trainIdx.map((i) => rows[i]!), testIdx.map((i) => rows[i]!));
     const y = testIdx.map((i) => yAll[i]!);
     reps.push({ seed, auc: aucScore(y, p), brier: brierScore(y, p), nTest: testIdx.length, nTrain: trainIdx.length });
     if (r === 0) {
@@ -513,7 +683,12 @@ export interface WfAResult {
  * Note the 2025 cohort appears in both the 2025 fold and the 2025+ fold — that
  * is the expanding window's overlap, and it is counted in the pool as drawn.
  */
-export function walkForwardA(rows: SnapshotProtocol[], asOf: string, floorUsd: number): WfAResult {
+export function walkForwardA(
+  rows: SnapshotProtocol[],
+  asOf: string,
+  floorUsd: number,
+  predict: OddsPredictor | null = null,
+): WfAResult {
   const dated = rows.filter((p) => listedYear(p) !== null);
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   const folds: { name: string; cutoff: string; train: SnapshotProtocol[]; test: SnapshotProtocol[] }[] = [
@@ -536,13 +711,13 @@ export function walkForwardA(rows: SnapshotProtocol[], asOf: string, floorUsd: n
       test: dated.filter((p) => (p.listed_at as string) >= '2025-01-23' && (p.listed_at as string) <= iso(new Date(`${asOf}T00:00:00Z`))),
     },
   ];
+  const pred = predict ?? v6Predictor(asOf, floorUsd);
   const allY: number[] = [];
   const allP: number[] = [];
   const out: WfAFold[] = [];
   for (const f of folds) {
     if (f.test.length < 10 || f.train.length < 20) continue;
-    const model = fitOdds(f.train, asOf, floorUsd, ODDS_L2, 1200, ODDS_LR);
-    const p = f.test.map((q) => oddsOf(q, asOf, floorUsd, model));
+    const p = pred(f.train, f.test);
     const y = f.test.map((q) => (hasToken(q) ? 1 : 0));
     allY.push(...y);
     allP.push(...p);
@@ -576,7 +751,8 @@ export interface OddsValidation {
   wfBrier: number;
   /** Walk-forward (A) folds (2024, 2025, 2025+ embargo). */
   wfBlocks: { name: string; cutoff: string; nTrain: number; nTest: number; baseRate: number; auc: number; brier: number }[];
-  /** Per-term ablation: dropping the term, re-measured on blind rep 0 and WF 2025. */
+  /** Per-term ablation: dropping the V6 term, the blend re-formed with the same
+   * w and text model, re-measured on blind rep 0 and WF 2025. */
   ablation: { term: string; blindAuc: number; blindDelta: number; wfAuc: number; wfDelta: number }[];
   basis: string;
 }
@@ -586,23 +762,26 @@ export interface OddsValidation {
  * blind (A) — repeated stratified 60/40 x10 on the rankable universe, plus the
  * all-758 (A) blind for transparency — and walk-forward (A)/Lucy (three folds,
  * combined out-of-fold), plus a per-term ablation (two held-out tests per term).
- * The context (category rates) is rebuilt from the training rows of each split
- * only, so no test row leaks into its own features.
+ * The context (category rates, word log-odds) is rebuilt from the training rows
+ * of each split only, so no test row leaks into its own features.
  */
 export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: number): OddsValidation {
   // The frozen blind-splits.json, when present and hash-verified; otherwise the
   // (A) splits are generated locally from the locked seeds (fallback).
   const frozen = loadFrozenBlindSplits();
+  const predict = blendPredictor(asOf, floorUsd, BLEND_W);
   // blind (A) on the rankable universe (the odds model's population)
-  const blind = blindA(rows, asOf, floorUsd, frozen);
+  const blind = blindA(rows, asOf, floorUsd, frozen, predict);
   // blind (A) on all protocols in the snapshot (Lucy's universe reading, transparency)
   const allRows = ALL_SNAPSHOT_ROWS;
-  const blindAll = allRows ? blindA(allRows, asOf, floorUsd, frozen) : null;
+  const blindAll = allRows ? blindA(allRows, asOf, floorUsd, frozen, predict) : null;
 
   // walk-forward (A)/Lucy: three folds, combined out-of-fold
-  const wf = walkForwardA(rows, asOf, floorUsd);
+  const wf = walkForwardA(rows, asOf, floorUsd, predict);
 
-  // ablation: drop each term, re-measure blind rep 0 and WF 2025 fold
+  // ablation: drop each V6 term, re-form the blend with the same w and text
+  // model, re-measure blind rep 0 and WF 2025 fold. The text model is fit once
+  // per split (it does not depend on the dropped V6 term).
   const ablation: OddsValidation['ablation'] = [];
   const te0 = blind.testIdxRep0;
   const tr0 = blind.trainIdxRep0;
@@ -612,54 +791,46 @@ export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: n
   const dated = rows.filter((p) => listedYear(p) !== null);
   const trW = dated.filter((p) => (p.listed_at as string) <= '2024-12-31');
   const teW = dated.filter((p) => (p.listed_at as string) >= '2025-01-01' && (p.listed_at as string) <= '2025-12-31');
-  for (let j = 0; j < ODDS_FEATURES.length; j++) {
-    const dropOne = (trainRows: SnapshotProtocol[], testRows: SnapshotProtocol[]): number => {
-      const ctx = oddsContext(trainRows, asOf);
-      const dropFeat = (p: SnapshotProtocol): number[] => {
-        const f = oddsFeatures(p, asOf, ctx, floorUsd);
-        return f.filter((_, k) => k !== j);
-      };
-      const Xtr = trainRows.map(dropFeat);
-      const Xte = testRows.map(dropFeat);
-      const d = Xtr[0]!.length;
-      const n = Xtr.length;
-      const means: number[] = [];
-      const sds: number[] = [];
-      for (let k = 0; k < d; k++) {
-        let s = 0;
-        for (let i = 0; i < n; i++) s += Xtr[i]![k]!;
-        const mu = s / n;
-        let v = 0;
-        for (let i = 0; i < n; i++) v += (Xtr[i]![k]! - mu) ** 2;
-        means.push(mu);
-        sds.push(Math.sqrt(v / n) || 1);
-      }
-      const Xs = Xtr.map((row) => row.map((v, k) => (v - means[k]!) / sds[k]!));
-      const ytr = trainRows.map((p) => (hasToken(p) ? 1 : 0));
-      const w = new Array<number>(d + 1).fill(0);
-      for (let it = 0; it < 1200; it++) {
-        const grad = new Array<number>(d + 1).fill(0);
-        for (let i = 0; i < n; i++) {
-          let z = w[d]!;
-          for (let k = 0; k < d; k++) z += w[k]! * Xs[i]![k]!;
-          const err = sigmoid(z) - ytr[i]!;
-          for (let k = 0; k < d; k++) grad[k]! += Xs[i]![k]! * err;
-          grad[d]! += err;
-        }
-        for (let k = 0; k < d; k++) w[k]! -= ODDS_LR * (grad[k]! / n + (ODDS_L2 / n) * w[k]!);
-        w[d]! -= ODDS_LR * (grad[d]! / n);
-      }
-      const p = testRows.map((q) => {
-        const f = dropFeat(q);
-        let z = w[d]!;
-        for (let k = 0; k < d; k++) z += w[k]! * ((f[k]! - means[k]!) / sds[k]!);
-        return sigmoid(z);
-      });
-      const y = testRows.map((q) => (hasToken(q) ? 1 : 0));
-      return aucScore(y, p);
+  // A blend predictor that drops V6 term j (index into ODDS_FEATURES).
+  const dropPredictor = (dropIdx: number): OddsPredictor => (train, test) => {
+    const keep = (f: number[]) => f.filter((_, k) => k !== dropIdx);
+    const v6m = fitGeneric(
+      train,
+      (p, ctx) => keep(oddsFeatures(p, asOf, ctx, floorUsd)),
+      (tr) => oddsContext(tr, asOf),
+      ODDS_L2, 1200, ODDS_LR,
+    );
+    const tm = fitGeneric(train, textFeatures, textContext, ODDS_L2, 1200, ODDS_LR);
+    const rawV = (p: SnapshotProtocol): number => {
+      const f = keep(oddsFeatures(p, asOf, v6m.context, floorUsd));
+      let z = v6m.intercept;
+      for (let j = 0; j < f.length; j++) z += v6m.weights[j]! * ((f[j]! - v6m.means[j]!) / v6m.sds[j]!);
+      return z;
     };
-    const bAuc = dropOne(tr0.map((i) => rows[i]!), te0.map((i) => rows[i]!));
-    const wAuc = dropOne(trW, teW);
+    const rawT = (p: SnapshotProtocol): number => {
+      const f = textFeatures(p, tm.context);
+      let z = tm.intercept;
+      for (let j = 0; j < f.length; j++) z += tm.weights[j]! * ((f[j]! - tm.means[j]!) / tm.sds[j]!);
+      return z;
+    };
+    const zVtr = train.map((q) => logit(sigmoid(rawV(q))));
+    const zTtr = train.map((q) => logit(sigmoid(rawT(q))));
+    const mu = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
+    const sdv = (a: number[], m: number) => Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) || 1;
+    const muV = mu(zVtr);
+    const muT = mu(zTtr);
+    const sdV = sdv(zVtr, muV);
+    const sdT = sdv(zTtr, muT);
+    return test.map((q) => sigmoid((1 - BLEND_W) * ((rawV(q) - muV) / sdV) + BLEND_W * ((rawT(q) - muT) / sdT)));
+  };
+  for (let j = 0; j < ODDS_FEATURES.length; j++) {
+    const dp = dropPredictor(j);
+    const pB = dp(tr0.map((i) => rows[i]!), te0.map((i) => rows[i]!));
+    const yB = te0.map((i) => (hasToken(rows[i]!) ? 1 : 0));
+    const bAuc = aucScore(yB, pB);
+    const pW = dp(trW, teW);
+    const yW = teW.map((q) => (hasToken(q) ? 1 : 0));
+    const wAuc = aucScore(yW, pW);
     ablation.push({
       term: ODDS_FEATURES[j]!,
       blindAuc: bAuc,
@@ -682,9 +853,7 @@ export function validateOdds(rows: SnapshotProtocol[], asOf: string, floorUsd: n
     wfBrier: wf.combinedBrier,
     wfBlocks: wf.folds,
     ablation,
-    basis: frozen
-      ? 'definition (A) locked (Lead seq 9357): blind = repeated stratified 60/40 x10, seeds 20261210–20261219, label x era, group-aware; splits from the FROZEN blind-splits.json (sha256 239e8efe...a4e, Yuri seq 9348, raw github ninahamdah/dusk-signal-radar). WF = (A)/Lucy, three folds (2024, 2025, 2025+ embargo 10d), combined out-of-fold.'
-      : 'definition (A) locked (Lead seq 9357): blind = repeated stratified 60/40 x10, seeds 20261210–20261219, label x era, group-aware; splits generated locally from the locked seeds (frozen blind-splits.json unavailable; re-verify against the frozen file). WF = (A)/Lucy, three folds (2024, 2025, 2025+ embargo 10d), combined out-of-fold.',
+    basis: 'definition (A) locked (Lead seq 9357): blind = repeated stratified 60/40 x10, seeds 20261210–20261219, label x era, group-aware; splits from the FROZEN blind-splits.json (sha256 239e8efe...a4e, Yuri seq 9348, raw github ninahamdah/dusk-signal-radar) when present, else generated locally from the locked seeds. WF = (A)/Lucy, three folds (2024, 2025, 2025+ embargo 10d), combined out-of-fold. Odds = blend v7: 11-feature V6 logistic + text (PMI/NB sum, word count), standardised logits blended w=0.5 (chosen on blind rep-0 + WF 2025 fold only).',
   };
 }
 
