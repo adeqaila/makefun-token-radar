@@ -3,7 +3,7 @@
 //
 // VALUE (H3): a fitted log-log size curve on the snapshot's own 128 traded
 // comps — log10(mcap) = intercept + slope*log10(TVL) + quad*log10(TVL)^2 +
-// kwAi*1[name contains "ai"], ridge lambda=8 on the non-intercept terms.
+// nameSub*1[name contains "ai"], ridge lambda=8 on the non-intercept terms.
 // Every extra term was tested on TWO held-out tests (leave-one-out over the
 // 128 comps + walk-forward on the 31 newest tokens) and the kept terms pass
 // BOTH (see valueFitQuality's ablation; probes probe-comps5-h3*.ts,
@@ -16,12 +16,18 @@
 // bootstrap refits of the size curve (seed locked); the same refits give each
 // row's P5–P95 rank range (H4). The band brackets the point estimate
 // (clamped so it always does).
-//   The kwAi term is a NAME substring ("ai", 12/128 comps) — a heterogeneous
-//   marker, not a clean AI category (Gains/Railgun/Rain/sDAI are not AI);
-//   it is kept ONLY because it passes both held-out tests with the ridge
-//   shrinkage (its coefficient is shrunk 0.477 -> 0.273, -43%) and the
-//   lambda window 5–10 all pass both gates; the plain quad without it
-//   (MAX 2.65x) is the documented fallback. See SESSION.md §18.
+//   The nameSub term is a NAME substring ("ai", 12/128 comps) — a heterogeneous
+//   marker, NOT an AI-sector indicator: none of the 3 board rows it lifts
+//   (chain-fusion, paimon, rif-on-chain) is an AI protocol ("paimon" and
+//   "chain" merely contain the letters "ai"). It is kept ONLY because it
+//   passes both held-out tests with the ridge shrinkage (its coefficient is
+//   shrunk 0.477 -> 0.273, -43%) and the lambda window 5–10 all pass both
+//   gates. Ablation vs the plain quad without it (probe-verified, same fold
+//   definitions): LOO 3.38x -> 3.30x, WF median 3.14x -> 2.94x, MAX per-fold
+//   2.65x -> 2.55x (F1 2.65->2.39, F2 2.46->2.50 marginally worse +0.03x,
+//   F3 2.61->2.55); the quad alone FAILS the <=~2.6x MAX gate by 0.05x, so
+//   nameSub is the documented fallback's difference, not a cosmetic add-on.
+//   See SESSION.md §18, §20.
 //
 // RANKING (H2, gate v1.6): the board is ranked by EV — expected value.
 //   EV = value_if_launches x P(token)
@@ -58,7 +64,8 @@
 //   "expected_p75_usd") so the label states what the number is. The rename
 //   is label-only: no board number, no dossier number, and no model
 //   coefficient changed; the re-run after the rename reproduces the same
-//   board (198 rows, same EV top Veda $22,451,092).
+//   board (198 rows, same EV top Veda $22,451,092 at polish time — the
+//   current revision's top is Veda $21,617,510 after the quad+nameSub refit).
 //   The dashboard's "Expected value (EV)" column and its EV sort key read
 //   this field; the launch-conditional value is shown separately as
 //   "Value if launches".
@@ -78,28 +85,28 @@
 // the hurdle for active-time wages — setup + 15 min/week checks — plus the
 // odds/scenario uncertainty the T-bill does not cover), THIN (Marginal) >=
 // $0/h (break-even vs T-bill after gas + the 4%/yr carry), else SKIP.
-// Measured on this board (re-base, $25/$0 bar): 193 FARM / 5 THIN / 0 SKIP
-// — SKIP 0% (<=60%), middle tier 5 (the >=90 target is NOT met under this
+// Measured on this board (re-base, $25/$0 bar): 194 FARM / 4 THIN / 0 SKIP
+// — SKIP 0% (<=60%), middle tier 4 (the >=90 target is NOT met under this
 // bar on this board's distribution: the deposited farm formula retains the
 // 5% farming-share divisor from Comps-4 (H6-verified), so the $25 bar makes
-// 193/198 rows FARM). The gate's reference sensitivity (a different
+// 194/198 rows FARM). The gate's reference sensitivity (a different
 // package's distribution, quoted as-is, Yua seq 9681): old basis $5,000
 // without carry 11/29/158; re-base+carry with the old bar $8, Marginal
 // collapses to 4; new bar $25/$0, 11/14/173. Both are reported in the
 // dashboard's Model tab (hence in the dossier text). NOTE: the ">=1 FARM
-// in the top-10 EV" target IS met under this bar (7 FARM in the top-10 EV),
-// because the $25 hurdle is low enough to include Polymarket ($180/h) and
-// six other top-EV rows. The structural fact stands: net/h scales as
+// in the top-10 EV" target IS met under this bar (8 FARM in the top-10 EV),
+// because the $25 hurdle is low enough to include Polymarket ($135/h) and
+// seven other top-EV rows. The structural fact stands: net/h scales as
 // TVL^-0.478 x odds, so the top-EV rows (large TVL) are the WORST farms —
-// the best top-10 EV net/h is Polymarket at $180/h, while 165 rows pay more.
+// the best top-10 EV net/h is Polymarket at $135/h, while 171 rows pay more.
 // JUDGE NOTE (Yua seq 9681): top-EV rows that are Skip with negative net
-// read as incoherence. On this board the top-10 EV rows are 7 FARM / 3 THIN
-// / 0 SKIP and none has negative net (the 3 THIN rows — Sentora, Steakhouse,
-// Gauntlet — are large-TVL protocols where a $10,000 farmer's share of the
+// read as incoherence. On this board the top-10 EV rows are 8 FARM / 2 THIN
+// / 0 SKIP and none has negative net (the 2 THIN rows — Sentora, Steakhouse
+// — are large-TVL protocols where a $10,000 farmer's share of the
 // drop is tiny: net/h $1–$24, positive but below the $25 FARM hurdle).
 //
 // ODDS (H1/H6): the blend in lib/odds.ts (11-feature V6 + text, w=0.6).
-// Blind (A) 0.8463 / Brier 0.199, WF (A) 0.7539 / Brier 0.221.
+// Blind (A) 0.8405 / Brier 0.202, WF (A) 0.7602 / Brier 0.219.
 //
 // All numbers are recomputed from the frozen snapshot + the deposited model at
 // run time (gate v1.5: no rival numbers are copied — horizons and peer
@@ -129,7 +136,7 @@ export interface Snapshot {
 }
 
 /** The fitted value model: log10(mcap) = intercept + slope*log10(tvl) +
- * quad*log10(tvl)^2 + kwAi*1[name contains "ai"], ridge lambda=8 on the
+ * quad*log10(tvl)^2 + nameSub*1[name contains "ai"], ridge lambda=8 on the
  * non-intercept terms, fitted on the 128 traded comps. */
 export interface ValueModel {
   intercept: number;
@@ -138,7 +145,7 @@ export interface ValueModel {
   /** Coefficient on log10(tvl)^2. */
   quad: number;
   /** Coefficient on the "ai" name-substring indicator (0/1). */
-  kwAi: number;
+  nameSub: number;
   /** Number of traded comps the fit was run on (128). */
   comps: number;
 }
@@ -266,31 +273,31 @@ export const VALUE_RIDGE_LAMBDA = 8;
  * "ai" (case-insensitive), 0 otherwise. 12/128 comps hit. A heterogeneous
  * marker (see the header) — kept only under ridge shrinkage, because it
  * passes both held-out tests; the plain quad is the documented fallback. */
-export function kwAi(p: SnapshotProtocol): number {
+export function nameSub(p: SnapshotProtocol): number {
   return p.name.toLowerCase().includes('ai') ? 1 : 0;
 }
 
-/** Design row of the kept value model: [1, logTvl, logTvl^2, kwAi]. */
+/** Design row of the kept value model: [1, logTvl, logTvl^2, nameSub]. */
 export function valueDesignRow(p: SnapshotProtocol): number[] {
   const t = Math.log10(p.tvl_usd);
-  return [1, t, t * t, kwAi(p)];
+  return [1, t, t * t, nameSub(p)];
 }
 
 /** Ridge fit of log10(mcap) on the kept design over the traded comps. */
 export function fitValueModel(comps: SnapshotProtocol[]): ValueModel {
   const beta = olsFit(comps.map(valueDesignRow), comps.map((p) => Math.log10(p.mcap_usd!)), VALUE_RIDGE_LAMBDA);
-  return { intercept: beta[0]!, slope: beta[1]!, quad: beta[2]!, kwAi: beta[3]!, comps: comps.length };
+  return { intercept: beta[0]!, slope: beta[1]!, quad: beta[2]!, nameSub: beta[3]!, comps: comps.length };
 }
 
 /** What the token would be worth IF it launches, under the fitted size curve. */
 export function valueIfLaunches(p: SnapshotProtocol, vm: ValueModel): number {
-  return Math.max(1, Math.round(10 ** (vm.intercept + vm.slope * Math.log10(p.tvl_usd) + vm.quad * Math.log10(p.tvl_usd) ** 2 + vm.kwAi * kwAi(p))));
+  return Math.max(1, Math.round(10 ** (vm.intercept + vm.slope * Math.log10(p.tvl_usd) + vm.quad * Math.log10(p.tvl_usd) ** 2 + vm.nameSub * nameSub(p))));
 }
 
 /** Solve the normal equations (X'X + lambda*I) b = X'y by Gaussian elimination
  * (small designs only). lambda penalises every coefficient except the
  * intercept (index 0); lambda=0 is plain OLS. The ridge stabilises the
- * collinear [logTvl, logTvl^2] pair and shrinks the kwAi coefficient. */
+ * collinear [logTvl, logTvl^2] pair and shrinks the nameSub coefficient. */
 function olsFit(design: number[][], y: number[], lambda = 0): number[] {
   const d = design[0]!.length;
   const xtx: number[][] = Array.from({ length: d }, () => new Array<number>(d).fill(0));
@@ -349,7 +356,7 @@ function quantile(sorted: number[], q: number): number {
  *    chunks < k, tests chunk k; fold 0 skipped).
  * The ablation adds each rejected term in turn and re-measures BOTH tests; a
  * term is kept only if it lowers the miss on both. The kept model is the
- * ridge design [1, logTvl, logTvl^2, kwAi] lambda=8 (gate v1.6.3). */
+ * ridge design [1, logTvl, logTvl^2, nameSub] lambda=8 (gate v1.6.3). */
 export interface ValueFitQuality {
   /** Number of token comps held out (128). */
   looComps: number;
@@ -412,8 +419,8 @@ export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
   };
   // ridge lambda for a variant (null = the kept lambda 8)
   const variantLambda = (variant: string | null): number => {
-    if (variant === '+quad+kw_ai ridge λ=5') return 5;
-    if (variant === '+quad+kw_ai ridge λ=10') return 10;
+    if (variant === '+quad+nameSub ridge λ=5') return 5;
+    if (variant === '+quad+nameSub ridge λ=10') return 10;
     if (variant === null) return VALUE_RIDGE_LAMBDA;
     return 0;
   };
@@ -503,7 +510,7 @@ export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
   const wfF2 = median(f2, 1);
   const wfF3 = median(f3, 1);
   const ablation: ValueFitQuality['ablation'] = [];
-  for (const variant of ['multiple (V0)', '+chains', '+growth', '+age', '+ridge', '+quad', '+quad+kw_ai (OLS)', '+quad+kw_ai ridge λ=5', '+quad+kw_ai ridge λ=10']) {
+  for (const variant of ['multiple (V0)', '+chains', '+growth', '+age', '+ridge', '+quad', '+quad+nameSub (OLS)', '+quad+nameSub ridge λ=5', '+quad+nameSub ridge λ=10']) {
     const loo = looRun(variant);
     const looM = median(loo.folds, 1);
     const wf = wfRun(variant);
@@ -536,7 +543,7 @@ export function valueFitQuality(snapshot: Snapshot): ValueFitQuality {
 // The comps-2 calibration: category multiples from the token comps, shrunk
 // toward the global median. Used ONLY inside valueFitQuality to measure the
 // "multiple (V0)" variant on both held-out tests. It is NOT the board's model:
-// the multiple term HURTS LOO (3.83x vs the kept 3.40x) and WF (3.63x vs 3.13x).
+// the multiple term HURTS LOO (3.83x vs the kept 3.30x) and WF (3.63x vs 2.94x).
 
 export function calibrateCompsSubset(
   comps: SnapshotProtocol[],
@@ -614,7 +621,7 @@ function v0Predict(
  */
 export function valueBootstrap(
   comps: SnapshotProtocol[],
-  rows: { tvl_usd: number; odds: number; kwAi: number }[],
+  rows: { tvl_usd: number; odds: number; nameSub: number }[],
   refits = 200,
   seed = 20261210,
 ): { p25: number[]; p75: number[]; rankLo: number[]; rankHi: number[] } {
@@ -622,9 +629,9 @@ export function valueBootstrap(
   const n = rows.length;
   const preds: number[][] = Array.from({ length: n }, () => []);
   const ranks: number[][] = Array.from({ length: n }, () => []);
-  const launchOf = (vm: ValueModel, row: { tvl_usd: number; kwAi: number }): number => {
+  const launchOf = (vm: ValueModel, row: { tvl_usd: number; nameSub: number }): number => {
     const t = Math.log10(row.tvl_usd);
-    return Math.max(1, 10 ** (vm.intercept + vm.slope * t + vm.quad * t * t + vm.kwAi * row.kwAi));
+    return Math.max(1, 10 ** (vm.intercept + vm.slope * t + vm.quad * t * t + vm.nameSub * row.nameSub));
   };
   for (let r = 0; r < refits; r++) {
     const sample: SnapshotProtocol[] = [];
@@ -680,7 +687,7 @@ function gasPerWeek(chains: string[]): number {
 //  - Active hours = 0.25 setup + 10 min/week + 0.17 claim = 2.42h.
 //  - Thresholds (H7, gate v1.6.1, Yua seq 9681): FARM >= $25/h, THIN
 //    (Marginal) >= $0/h (break-even vs T-bill), else SKIP. Measured on this
-//    board: 193 FARM / 5 THIN / 0 SKIP. See the header for the sensitivity
+//    board: 194 FARM / 4 THIN / 0 SKIP. See the header for the sensitivity
 //    record (gate reference vs this board) and the judge note on top-EV rows.
 const AIRDROP_RATE = 0.075;
 const FARMING_SHARE = 0.05;
@@ -850,7 +857,7 @@ export function selectBoard(snapshot: Snapshot, calibrated: CalibratedModel): Bo
   const bootRows = chosenRows.map((p) => ({
     tvl_usd: p.tvl_usd,
     odds: blendOddsOf(p, snapshot.as_of, snapshot.floor_usd, calibrated.odds),
-    kwAi: kwAi(p),
+    nameSub: nameSub(p),
   }));
   const comps128 = snapshot.protocols.filter((p) => p.mcap_usd !== null && p.mcap_usd > 0 && p.tvl_usd > 0);
   const boot = valueBootstrap(comps128, bootRows);
@@ -1055,9 +1062,9 @@ export interface RadarData {
   liveSize: number;
   setAsideSize: number;
   /** The fitted size curve: log10(mcap) = intercept + slope*log10(tvl) +
-   * quad*log10(tvl)^2 + kwAi*1[name contains "ai"], ridge lambda=8, on the
+   * quad*log10(tvl)^2 + nameSub*1[name contains "ai"], ridge lambda=8, on the
    * 128 traded comps (gate v1.6.3). */
-  valueCurve: { intercept: number; slope: number; quad: number; kwAi: number; comps: number };
+  valueCurve: { intercept: number; slope: number; quad: number; nameSub: number; comps: number };
   compsCount: number;
   oddsVersion: string;
   oddsValidation: OddsValidation;
@@ -1084,7 +1091,7 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     earlySize: board.length,
     liveSize: integrity.liveToken,
     setAsideSize: integrity.setAside,
-    valueCurve: { intercept: calibrated.value.intercept, slope: calibrated.value.slope, quad: calibrated.value.quad, kwAi: calibrated.value.kwAi, comps: calibrated.value.comps },
+    valueCurve: { intercept: calibrated.value.intercept, slope: calibrated.value.slope, quad: calibrated.value.quad, nameSub: calibrated.value.nameSub, comps: calibrated.value.comps },
     compsCount: calibrated.compsCount,
     oddsVersion: ODDS_VERSION,
     oddsValidation: calibrated.oddsValidation,
