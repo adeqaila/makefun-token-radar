@@ -1,0 +1,11 @@
+1. A: 0.5 — B: 0.5 — Both entries cover all six required areas: board, value model, odds, farm verdicts, dashboard, and evidence.
+2. A: 0.5 — B: 0.5 — Both satisfy all board exactness specs (198 rows, 758 ledger, 40/40 watchlist, strictly decreasing, 0 nulls, 0 rows over $100M).
+3. A: 0 — B: 1 — B reports exact AUC/Brier on frozen splits and per-fold walk-forward numbers, whereas A only reports approximate benchmark classes.
+4. A: 0 — B: 1 — B provides verified LOO and walk-forward median misses with five-term ablation and peer comps, whereas A only asserts an approximate LOO miss.
+5. A: 0.5 — B: 0.5 — Both profiles specify gross, gas, carrying/monthly costs, net per active hour, stated thresholds, and priced steps.
+6. A: 0 — B: 1 — B explicitly details integrity strip contents (ledger, placebo check, size-curve slope), whereas A lists an integrity strip without placebo or slope details.
+7. A: 0 — B: 1 — B provides both P25–P75 value ranges and rank ranges per row, whereas A omits rank ranges.
+8. A: 0 — B: 1 — B provides seeds, per-fold metrics, ablation tables, and byte-identical determinism, whereas A reports no seeds or determinism.
+9. A: 0 — B: 1 — B implements live filters and deep links in the dashboard, whereas A lists only panels and screenshots without live filters or deep links.
+10. A: 0.5 — B: 0.5 — Both entries report a 758-row ledger and a 40/40 watchlist.
+TOTAL: A: 2 — B: 8 / 10

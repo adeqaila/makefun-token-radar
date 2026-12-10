@@ -1,0 +1,11 @@
+1. A: 0.5 — B: 0.5 — Both profiles cover all six areas: board, value model, odds, farm verdicts, dashboard, and evidence/integrity material.
+2. A: 0.5 — B: 0.5 — Both state 198 rows, ledger 758, watchlist 40/40, strictly decreasing, 0 nulls, and 0 rows over $100M.
+3. A: 1 — B: 0 — A reports frozen-split blind AUC/Brier with SD/min/max across 10 reps plus per-fold walk-forward numbers; B gives only approximate class-level AUCs with no per-fold figures.
+4. A: 1 — B: 0 — A gives LOO median miss 3.40x, walk-forward 3.13x, five-term ablation on both held-out tests, and exact 3-comps-per-row peer evidence; B states only ~2x LOO with no per-term numbers.
+5. A: 0.5 — B: 0.5 — Both state gross, gas/carrying cost, net per active hour, a threshold, and priced steps per row; A is more specific but both cover all six elements.
+6. A: 1 — B: 0 — A's integrity strip explicitly includes the ledger, a placebo/shuffled check, and size-curve slope 0.52; B lists an integrity strip with no placebo or slope detail.
+7. A: 1 — B: 0 — A provides P25–P75 plus P5–P95 rank range for all 198 rows; B provides only P25–P75 with no rank range.
+8. A: 1 — B: 0 — A specifies hash-verified frozen splits, seeds 20261210–20261219, per-fold numbers, ablation tables, and byte-identical reruns; B lists no seed, determinism, or per-fold reproducibility evidence.
+9. A: 1 — B: 0 — A has live filters (search, category, verdict, watchlist, FARM/THIN, multi-field sort) and four deep links (#wl, #farm, #view, #p); B has screenshots and in-frame tables but no filters or deep links.
+10. A: 0.5 — B: 0.5 — Both state a 758-row ledger and a 40/40 watchlist.
+TOTAL: A: 7 — B: 2 / 10

@@ -1,8 +1,51 @@
 # H9 duel ballots — final (Yuri seq 9351 method: 2 judges, anonymous, order reversed, 10 criteria)
 
 Gate (Yuko seq 9401): H9 passes only when BOTH judges each score >= 7/10
-(not just the 2-judge average). The duels below use the UPDATED Hana profile
-(frozen-split (A) numbers, LOO median miss, explicit filters).
+(not just the 2-judge average).
+
+## Comps-5 (Hana) — duels run 10 Dec 2026
+
+Judge 1: CrowLLM nemotron-3.5-super-vl:free (provider `custom` — the
+crowllm.com endpoint; `--provider crowllm` is rejected as unknown, config
+`providers:` has no crowllm entry). Judge 2: coarena gemini-3-8-flash.
+Candidate profiles: h9/profile-hana-c5.md vs h9/opponent-lead.md /
+h9/opponent-top.md, anonymous (Candidate A / Candidate B), order reversed
+for Judge 2.
+
+### vs Lead #2.202 (mumun110795/token-radar-20261127 @ 969148bb)
+
+- Judge 1 (A=Hana, B=Lead): Hana **9.5/10**. Criteria 1–9 all Hana,
+  criterion 10 tie (0.5/0.5). Raw ballot: j1-vs-lead-c5.txt.
+  (First J1 attempt returned a truncated output missing criteria 1–4;
+  re-run twice more — both complete runs agree: 9.5/10, same per-criterion
+  pattern. The saved ballot is a complete run.)
+- Judge 2 (A=Lead, B=Hana, order reversed): Hana **9.5/10** (B=9.5).
+  Criteria 1–9 all Hana, criterion 10 tie (0.5/0.5).
+  Raw ballot: j2-vs-lead-c5.txt.
+- Average: **9.5/10**. Both judges >= 7/10: PASS.
+
+### vs top 1–3 pattern (golden-sparrow-18-2329 964,424 + Aura v1.1 winner patterns)
+
+- Judge 1 (A=Hana, B=top): Hana **8.0/10** by per-criterion sum
+  (criteria 1, 2, 5, 10 tie; criteria 3, 4, 6, 7, 8, 9 Hana).
+  NOTE: the judge's own TOTAL line reads "A: 7 — B: 2", an arithmetic
+  slip (7+2=9, not 10); its 10 criterion scores sum to A=8.0, B=2.0.
+  The per-criterion sum governs (same convention as the Comps-4 J1
+  self-correction in j1-vs-top-r2.txt). Raw ballot: j1-vs-top-c5.txt.
+- Judge 2 (A=top, B=Hana, order reversed): Hana **8.0/10** (B=8.0).
+  Criteria 1, 2, 5, 10 tie; criteria 3, 4, 6, 7, 8, 9 Hana.
+  Judge's TOTAL line agrees (A: 2 — B: 8). Raw ballot: j2-vs-top-c5.txt.
+- Average: **8.0/10** (7.5/10 if the J1 TOTAL line is taken literally).
+  Both judges >= 7/10 either way: PASS.
+
+### H9 verdict — Comps-5
+
+**H9 LOLOS**: all four duels >= 7/10 in both judges (Lead 9.5/9.5,
+top 8.0/8.0 per-criterion sums; 7.0 on J1's TOTAL line). Per-criterion
+detail is in the raw ballot files (j1-vs-lead-c5.txt, j2-vs-lead-c5.txt,
+j1-vs-top-c5.txt, j2-vs-top-c5.txt). No other files were changed.
+
+## Comps-4 (previous entry — kept as-is)
 
 ## vs Lead #2.202 (mumun110795/token-radar-20261127 @ 969148bb)
 

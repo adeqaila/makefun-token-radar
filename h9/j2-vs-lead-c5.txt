@@ -1,0 +1,11 @@
+1. A: 0 — B: 1 — Candidate B covers all six areas while Candidate A omits reproducibility and validation evidence.
+2. A: 0 — B: 1 — Candidate B meets canonical 198 rows with zero over $100M, whereas Candidate A has 234 rows and 8 over $100M.
+3. A: 0 — B: 1 — Candidate B reports frozen-split blind and walk-forward AUC/Brier with per-fold metrics, while Candidate A reports none.
+4. A: 0 — B: 1 — Candidate B provides LOO and walk-forward tests, per-term ablation, and 3 peer comps per row, while Candidate A lacks comps and ablation.
+5. A: 0 — B: 1 — Candidate B provides fully costed verdicts with gas, carry, net-per-hour, and priced steps, whereas Candidate A is uncosted.
+6. A: 0 — B: 1 — Candidate B includes the full integrity strip and placebo check, while Candidate A has no integrity strip.
+7. A: 0 — B: 1 — Candidate B computes bootstrap P25–P75 value and rank ranges per row, while Candidate A has neither.
+8. A: 0 — B: 1 — Candidate B documents seeds, per-fold figures, ablation tables, and byte-level determinism, whereas Candidate A provides none.
+9. A: 0 — B: 1 — Candidate B features live interactive filters and deep links alongside panels and screenshots, which Candidate A lacks.
+10. A: 0.5 — B: 0.5 — Both candidates successfully account for the 758-row ledger and 40/40 watchlist.
+TOTAL: A: 0.5 — B: 9.5 / 10

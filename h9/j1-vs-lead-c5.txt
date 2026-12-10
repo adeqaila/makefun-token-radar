@@ -1,0 +1,11 @@
+1. A: 1 — B: 0 — A covers all six areas (board, value model, odds, farm verdicts, dashboard, evidence); B lacks blind/walk-forward odds metrics and reproducibility evidence.
+2. A: 1 — B: 0 — A meets every board-exactness item (198 rows, ledger 758, 40/40 watchlist, strictly decreasing, 0 nulls, 0 rows >$100M); B has 234 rows and 8 rows >$100M.
+3. A: 1 — B: 0 — A reports blind AUC 0.846/Brier 0.199 on frozen splits plus per-fold walk-forward numbers; B reports none.
+4. A: 1 — B: 0 — A has LOO median miss, per-term ablation on both LOO and walk-forward tests, peer comps per row, and a value cap; B lacks ablation, peer comps, and cap.
+5. A: 1 — B: 0 — A costed gross, gas + T-bill carry, net/hour, $25/$0 thresholds, and 9 priced steps; B has no costing, gas, carry, or priced steps.
+6. A: 1 — B: 0 — A's dashboard integrity strip covers ledger, placebo check, and size-curve slope; B has no integrity strip or placebo check
+7. A: 1 — B: 0 — A reports P25–P75 per row plus P5–P95 rank range; B has no per-row ranges.
+8. A: 1 — B: 0 — A lists seeds, per-fold numbers, ablation tables, and byte-identical determinism; B reports none.
+9. A: 1 — B: 0 — A has panels, screenshots, live filters, and deep links; B lacks live filters/deep links.
+10. A: 0.5 — B: 0.5 — Both report a 758-row ledger and a 40/40 watchlist.
+TOTAL: A: 9.5 — B: 0.5 / 10
