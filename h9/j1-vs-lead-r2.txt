@@ -2,7 +2,7 @@
 2. A: 1 — B: 0 — A matches every board-exactness figure (198 rows, 758 ledger, 40/40 watchlist, strictly decreasing, 0 nulls, 0 rows above $100M); B has 234 rows, 8 rows above $100M, and no stated null or monotonicity checks.
 3. A: 1 — B: 0 — A reports blind AUC/Brier across 10 seeded repetitions, walk-forward AUC/Brier with per-fold numbers, and a frozen-splits lock; B reports none of these anywhere.
 4. A: 1 — B: 0 — A gives LOO median miss vs real values, per-term held-out tests, 0 rows above $100M, and 3 comps per row; B lacks per-term held-out tests and per-row peers, and has 8 rows above $100M.
-5. A: 1 — B: 0 — A states expected gross, gas plus monthly cost, net per active hour, FARM/THIN thresholds, and 6 priced farm steps per row; B prices none of its farm steps and states no gas/month cost or net-per-hour.
+5. A: 1 — B: 0 — A states expected gross, gas plus monthly cost, net per active hour, FARM/THIN thresholds, and 9 priced farm steps per row; B prices none of its farm steps and states no gas/month cost or net-per-hour.
 6. A: 1 — B: 0 — A's dashboard integrity strip shows the ledger, a placebo check, and the size-curve slope; B explicitly has no integrity strip or placebo/shuffled check.
 7. A: 1 — B: 0 — A states a P25–P75 range per row; B explicitly has no per-row P25–P75 range.
 8. A: 1 — B: 0 — A provides per-repetition seeds, per-fold numbers, per-term ablation tables, and byte-identical determinism; B provides none of these.
