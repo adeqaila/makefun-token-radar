@@ -1,159 +1,342 @@
-# SESSION.md — Comps-4 "Fitted Odds Radar" (Token Radar slot 3)
+# SESSION — Comps-4-WF (Token Radar, slot 3)
 
-Build: 10 Dec 2026, ~05:16–23:10 WIB. Lane opened by Lead seq 9084 (9 Dec 23:26 WIB);
-Hana registered seq 9086 (title "Comps-4 — Fitted Odds Radar", repo adeqaila/makefun-token-radar).
-Builder: second builder (subagent 2a1a396b), continuing after the first builder stopped on an
-explicit system notice. User gas covers the entire Comps-4 chain (recorded in MEMORY.md 10 Dec);
-no gas asked per file/step. H4 path: bundle + --muse-usage (NOT `makefun record`).
+Workdir: `~/workspace/makefun-token-radar-comps4-wf/`
+Baseline: Comps-4 (commit eebff9c8, deposited seq 9306/9307, Yua verdict HELD seq 9347).
+Goal: fix Yua's open items + lift walk-forward to >= 0.70 under the locked
+definition (A), then re-deposit before 12 Dec 22:00 WIB. Do NOT submit before
+Yua LOLOS + explicit account-owner Force_Last choice (replaces Comps-3).
 
-## Baseline and the 8 audit items (Lucy, Yua seq 9081)
+## 1. Recount (A) on the FROZEN blind-splits.json — DONE
 
-Baseline: Comps-3 (slot 2, score 935,714 = 93.5714%, rank #2,731/37,705). The 8 audit
-deficiencies and how Comps-4 closes each:
+- Downloaded from Yuri seq 9395 raw URL:
+  `https://raw.githubusercontent.com/ninahamdah/dusk-signal-radar/7f7c5fc329627c33024c2b7e0e2a8d9c952d973f/evidence/blind-splits.json`
+- Verified: 148,980 B, sha256 `239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e`
+  (matches the locked hash, Lead seq 9357 / Yuri seq 9348).
+- Snapshot verified frozen: `kit/input/snapshot.json` sha256
+  `42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393` (matches).
+- Label check: hasToken (mcap|gecko|symbol) = 416 pos / 342 neg — exactly the
+  frozen file's label counts; mcap-only = 0 (no label-definition discrepancy).
+- Recount script: `recount-a.ts` (DEV ONLY, delete before push).
+- **FINAL (A) numbers (frozen file):**
+  - Blind (A) rankable (n=614): **AUC 0.8399 / Brier 0.1516** (SD 0.0177,
+    min 0.8161, max 0.8720). Bar >= 0.83: **PASSES (margin +0.0099 — thin)**.
+    Per-rep: 0.819 0.816 0.831 0.835 0.840 0.835 0.842 0.871 0.839 0.872.
+  - Blind (A) all-758 (transparency): 0.7485 / 0.2038.
+  - Walk-forward (A)/Lucy combined: **AUC 0.7285 / Brier 0.2562**.
+    Floor >= 0.70: **PASSES (margin +0.0285)**.
+    Folds: 2024: 0.7192 (n=109), 2025: 0.6731 (n=145), 2025+: 0.7121 (n=259).
+  - Comparison vs local-split numbers: blind 0.8573 -> 0.8399 (**-0.0174**; the
+    local generation overestimated blind). WF 0.7285 unchanged (independent of
+    blind-splits.json). Recount is deterministic (re-run identical).
+- `lib/odds.ts` now loads the frozen file when present (`loadFrozenBlindSplits`,
+  hash-verified; falls back to local generation when absent, so the entry still
+  runs in the grader container which has no kit/ directory). The file lives at
+  `kit/blind-splits.json` in this workdir (NOT part of the pushed repo; Yua has
+  it from Yuri's repo). The entry re-run confirms blind 0.840 / WF 0.729.
 
-| # | Audit item | Comps-4 |
-|---|-----------|---------|
-| 1 | No fitted token odds / AUC-Brier | Logistic V5 (lib/odds.ts), fitted fresh per run on the rankable universe (n=614). Blind AUC 0.851 / Brier 0.146 (PRIMARY); walk-forward AUC 0.692 / Brier 0.234 (SUPPORTING). |
-| 2 | No table of 2 held-out tests per term | Per-term ablation in the dashboard: each of 23 terms dropped, re-measured on blind fold 0 and WF 2025. Top blind term: cat_rate (Δ 0.038). Top WF term: versioned (Δ 0.075). |
-| 3 | No P25–P75 | 400 bootstrap resamples of the category multiple per row; shown in the board and the detail view. Small-n categories (<3 comps) use the global band so the band is never degenerate. |
-| 4 | No FARM/THIN/SKIP verdict with cost | Net-per-hour costing (H6): expected gross = implied × odds × 7.5% airdrop × (capital / 5% of TVL); cost = gas + 1%/month on capital. 12 FARM / 28 THIN / 158 SKIP. |
-| 5 | No integrity strip | Ledger 198+416+144=758; watchlist 40/40; excluded-category pre-token in board 0/128 (implies 0 of the Lead's 41); Hana-only 5/5; implied strictly decreasing; nulls 0; placebo (shuffled ranking) fails the gate; size-curve slope 0.52. |
-| 6 | Ledger 326/758 | Fixed: 198 ranked + 416 live-token + 144 set aside = 758. |
-| 7 | Implied value too high vs top 3 | Size floor 0.40 → 0.15 (see below). Top now $81.8M / $78.9M / $50.4M; 0 rows above $100M; median unchanged $4.4M. In line with the strongest team package (top $68.9M). |
-| 8 | Thin peer evidence (1 comparable) | 3 nearest comps per row (same category, by market cap) with mcap/TVL ratios, in the detail view. |
+## 2. Breakthrough families (CEO seq 9380: new family, not plateau iteration)
 
-## The size-floor change (the value-model evolution)
+- **Family R (relative/rank features) — CLOSED.** Replaces absolute features
+  (log TVL, age in years) with era-invariant relative features (TVL/age
+  percentiles, growth relative to category median). Probe: `probe-family-r.ts`.
+  Result (A, local splits): blind 0.8557 / WF 0.7106 vs V6 0.8573 / 0.7285.
+  Blind same (noise), WF lower -0.0179. Relative features alone do not lift WF;
+  absolute scale carries signal. (An early probe bug used universe n=478 and
+  gave blind 0.8925 / WF 0.7635 — that was the bug, fixed to n=614; the wrong
+  numbers are NOT used.)
+- **Family T (text/association: PMI + Naive Bayes on protocol names) — TESTED,
+  NOT a clean replacement.** Probe: `probe-family-text.ts` (frozen splits).
+  - Text-only [PMI/NB sum, word count]: blind (A) 0.7195 / WF (A) 0.7373.
+    Text alone has signal but blind is far below the 0.83 bar.
+  - Fusion (V6 14 features + 2 text features): blind (A) **0.8260** /
+    WF (A) **0.7634**. vs V6 frozen (0.8399 / 0.7285): blind DOWN -0.0139
+    (**below the 0.83 bar — fails**), WF UP +0.0349. The text signal genuinely
+    lifts walk-forward (era robustness) but costs blind. A weighted blend
+    (small text weight) might keep blind >= 0.83 while lifting WF — a possible
+    follow-up, not pursued here; V6 stands as the package.
+- **Decision: V6 remains the package.** No new family beats it cleanly.
 
-Comps-3's top implied values were $217.9M / $210.2M / $129.8M. Two causes:
-- The size floor 0.40 bound for every protocol above $222M TVL, so the largest protocols
-  all got the same 0.40 factor.
-- Risk Curators has exactly ONE token comp (api3, ratio 2.98 on $11.8M TVL), so its
-  0.263 multiple is almost entirely the shrunk global median (0.214), not a Risk
-  Curators fact — yet it was applied to $2.75B of Risk Curators TVL.
+## 3. Comps fix (Yua seq 9347) — DONE
 
-Tested floors (replicating comps-2 calibration, same board selection):
-- 0.40 → top $218.0M, 3 rows >$100M (Comps-3)
-- 0.25 → top $136.3M, 2 rows >$100M
-- 0.15 → top $81.8M, 0 rows >$100M (CHOSEN)
-- 0.10 → top $64.8M, 0 rows >$100M
+- Yua's finding confirmed exactly: old peer distribution {0: 18, 1: 47, 2: 37,
+  3: 96} (total 409).
+- Fixed by changing DATA (not the claim): `peersFor` now always returns 3
+  comps/row — same-category first (by mcap), then fallback comps with the
+  mcap/TVL ratio closest to the row's multiple (any category). Peer category
+  shown in the dashboard.
+- Verified: peer distribution now {3: 198}, total 594. Board unchanged
+  (top $81.8M, median $4.4M, 0 rows >$100M, 0 nulls, strictly decreasing,
+  watchlist 40/40, Hana-only 5/5).
 
-Chosen 0.15: it lets the market's own size curve (log-log slope −0.48) apply to the
-largest protocols instead of being cut off by an arbitrary floor, and the top lands in
-the leaders' range. The median implied value is unchanged ($4.4M) — the floor only
-touches the largest rows. Size exponent stays −0.48 (the fitted slope); only the floor
-changed. This is a minimal, principled change, not a tune-to-leader.
+## 4. H9 duel — LOLOS (both judges >= 7/10, Yuko seq 9401)
 
-## The odds model (H3) — V5 logistic, lib/odds.ts
+Gate: BOTH judges must EACH score >= 7/10 (not just the average), on both the
+vs-Lead and vs-top-1-3 duels. Method: Yuri seq 9351 (2 judges, anonymous,
+order reversed, 10 criteria). Raw ballots in `h9/`, summary in `h9/ballots.md`.
 
-- Label: the protocol records a token (mcap, gecko_id, or symbol present).
-- Universe: rankable pre-token (198) + ALL live-token (416) = 614. (A first version
-  wrongly used only live-token with mcap>0 (n=326) and gave blind 0.831 / WF 0.601;
-  including the 272 sub-protocols that record a token but have no mcap — mostly
-  versioned names — restored blind 0.851 / WF 0.692.)
-- Features (23): log_tvl, growth, log_age, chains, cat_rate, tvl_vs_cat, above_floor,
-  versioned, kw_lend/liquid/swap/dex/btc/sol/bridge/stake/ai/eth/yield/perp, age_yrs, age_yrs2.
-- Fit: gradient descent, L2=1.0, 3000 iters, lr 0.1, standardised features.
-- Context (category token rate, category median log-TVL) is rebuilt from the TRAINING
-  rows of each split only — no test-row leakage.
-- Validation (computed by the entry at run time, same algorithm as the offline Python):
-  - blind (5-fold stratified CV, rankable): AUC 0.851, Brier 0.146. Folds: 0.864, 0.866, 0.867, 0.804, 0.854.
-  - blind (all 758): AUC 0.759, Brier 0.201 (reported for transparency in code comments).
-  - walk-forward (year blocks): AUC 0.692, Brier 0.234. Blocks 2024: 0.637 (n=109), 2025: 0.639 (n=145), 2026: 0.799 (n=117).
-  - walk-forward (all 758): AUC 0.638, Brier 0.260.
-- Basis note: cat_rate on the rankable set is biased for excluded categories (e.g.
-  Liquid Staking 0.946 on rankable vs 0.513 on all protocols), because pre-token
-  members of excluded categories are not in the rankable set. Both bases are reported
-  with clear labels; the rankable blind is the primary (it is the board's universe).
-- The odds do NOT rank the board (the board ranks by implied value, per the gate);
-  they inform the farm verdict through the expected value (implied × odds).
+- **vs Lead #2.202:** J1 (CrowLLM nemotron) **9.5/10**; J2 (coarena
+  gemini-3-8-flash) **9.5/10**. Average 9.5/10. PASS.
+- **vs top 1–3 pattern:** J1 (CrowLLM) **9/10**; J2 (coarena) **9/10**.
+  Average 9/10. PASS. (Original J1 was 6.5/10 — see below for the fix.)
+- **H9 LOLOS**: all four duels >= 7/10 in both judges.
 
-## Farm verdicts (H6)
+### What fixed the top duel (6.5 -> 9/10)
 
-- Assumptions (stated in the dashboard): airdrop 7.5% of supply to farmers;
-  5% of TVL actively positioned for an airdrop (most TVL is organic usage);
-  gas per chain (ETH $12/wk, L2 $2/wk, BSC/Polygon/Avax/Solana $1/wk, other $3/wk,
-  setup $5); opportunity cost 1%/month on capital; active hours 0.25 setup +
-  10 min/week + 0.17 claim.
-- Capital $100–250 (by TVL), hold 30–60 days.
-- Verdict: FARM if net/h ≥ $10, THIN if ≥ $1, else SKIP.
-- Result: 12 FARM / 28 THIN / 158 SKIP. Top net/h: katana-dex $50.53, syncswap
-  $45.86, metalx-swap $45.40. The top-5 implied rows are all SKIP — a huge TVL
-  dilutes one farmer's share. The best farms are small, high-odds protocols on
-  cheap chains. (An earlier 20% farming-share assumption gave 0 FARM / 1 THIN /
-  197 SKIP — not discriminating; 5% is the defensible, documented assumption.)
+- **Criterion 4 (was 0/1 loss, now 1/0 win in both judges):** added a
+  leave-one-out median-miss metric for the value model (`valueFitQuality` in
+  lib/model.ts): each of the 128 token comps held out, calibration refit
+  without it, predicted implied value vs actual mcap. Median miss **3.83x**
+  (P25 1.63x, P75 9.14x; 29.7% within 2x; median log error 1.343, bias
+  -0.284). The mcap/TVL ratios themselves span 0.013 (P10) to 2.975 (P90),
+  so a category-median model cannot pin individual mcaps; the miss is
+  reported honestly. Value-term ablation (drop the term, re-measure LOO
+  median miss; full 3.83x): size 5.31x (+1.48, matters most), maturity
+  3.85x (+0.02), growth 3.83x (+0.00), chains 3.64x (-0.19), multiple
+  3.27x (-0.56). Shown in the dashboard model panel + a value-ablation
+  table. Both judges valued the full distribution + held-out tests over the
+  pattern's vague "~2x LOO" with no distribution. (Diagnostic probe:
+  `probe-miss.ts` — ratio-only LOO miss 5.30x, in-sample full miss 3.06x.)
+- **Criterion 9 (was 0.5/0.5 tie, now 1/0 win in both judges):** the
+  dashboard's live filters are now described explicitly (search, category,
+  verdict, watchlist-only, FARM/THIN-only, sort, deep links #wl=1 / #farm=1).
+- **Criterion 1 and 5 (were ties, now wins in J1):** the updated profile's
+  completeness (determinism, per-rep numbers, filter specifics, explicit
+  FARM/THIN thresholds + net-per-hour formula).
+- Also fixed: the dashboard odds text no longer claims the frozen splits were
+  undownloadable (they are now used); the (A) numbers in the profile are the
+  frozen ones (blind 0.840, WF 0.729).
 
-## Board (H2)
+## 5. Package status (this workdir, entry re-run)
 
-- 198 rows: 40 watchlist + 122 early pre-token below floor by TVL + 36 more by
-  implied value + rankable above floor. (Same selection as Comps-3.)
-- Top 5: Steakhouse Financial $81.8M (odds 26.2%), Sentora Curator $78.9M (12.9%),
-  Gauntlet $50.4M (20.1%), Veda $35.2M (59.2%), USDD $30.8M (61.5%).
-- Median implied $4.4M. 0 rows > $100M.
-- Ledger 198+416+144=758. Watchlist 40/40. Excluded-category pre-token 0/128
-  (implies 0 of the Lead's 41). Hana-only 5/5 (vishwa #74, usdcx #75,
-  bitlayer-ybtc-family #91, chain-fusion #93, subfrost #188). Implied strictly
-  decreasing. 0 nulls.
-- Each row: 6 farm steps, 3 nearest comps, odds, expected value, P25–P75, verdict.
+- Board: 198 rows, top $81.8M, median $4.4M, 0 rows >$100M, 0 nulls,
+  strictly decreasing, watchlist 40/40, Hana-only 5/5, 0/41 Lead-only.
+  Board hash unchanged across all re-runs
+  (`02893243f8363f03f7dbcca0ef8d29d3074298ba3966c9f929ef2c9cebbbba5f`).
+- Farm: 15 FARM / 35 THIN / 148 SKIP.
+- Dashboard: rewritten to the display gate (§9). Total 52,526 B (<= 65,536).
+  6 view tabs, verdict chips, tier + plan-cap filters, drop-share + horizon
+  sliders with live EV recompute, search/category/CHAIN/sort/reset, CSV+JSON
+  export, pagination 20/page top AND bottom, 5 summary panels above the
+  board, segmented accounting, green integrity strip, separate STATUS column,
+  header snapshot + 6 KPI cards.
+- Screenshots: 3x 1440x1200 JPEG q:v 5 (397,773 / 308,707 / 397,683 B, each
+  <= 512 KiB), visually checked — board rows visible in frame 1 (3 rows),
+  detail populated, watchlist filter active in frame 3.
+- Dossier 1,526,685 B (<= 1,572,864 cap, margin 46,179 B). Board 393,222 B
+  (<= 8 MB). Dossier text 52,787 B (<= 65,536).
+- Determinism: 2 runs byte-identical (board + data.js + dossier, verified
+  after every code change; board hash unchanged
+  `02893243f8363f03f7dbcca0ef8d29d3074298ba3966c9f929ef2c9cebbbba5f`).
+- data.js carries the frozen (A) numbers (blindAuc 0.8399429..., wfAuc
+  0.7285...) + valueFitQuality; the dashboard reads them from data.js.
+- H4: bundle + --muse-usage (NOT makefun record). Transcript bundling is a
+  parent step at deposit time.
 
-## Verification (run 10 Dec ~23:04 WIB)
+## 6. Kit check — artifact saved (`kit-check.txt`)
 
-- `node main.ts` runs in ~4.2 s (limit 120 s). Two runs byte-identical
-  (`diff -r out1 out2` clean) — determinism PASS.
-- Local gate verification (7 sealed rows + dossier text cap): 8 PASS / 0 FAIL.
-  dashboard_files, board_file, sorted_by_value, coverage, farm_steps,
-  screenshots (1440×1200, 149–204 KB each, ≤512 KiB), dossier_matches
-  (rebuild byte-identical), dossier_text_cap (20,256 bytes ≤ 65,536).
-- Dossier 690,972 bytes (≤1.5 MiB). Board 359,293 bytes (≤8 MiB).
-  Dashboard source 19,991 bytes (≤64 KiB dossier text cap).
-- Screenshots verified visually: board (top rows, all 10 columns incl. Net/h),
-  detail (Steakhouse Financial: value model, Api3 peer, 6-step farm plan),
-  filtered (watchlist only, 40 of 198).
-- Kit CLI `check` NOT run here: it needs a pushed GitHub repo + transcripts.tar.gz
-  (the parent's bundle + push steps). The local gate verification above is the
-  same 7 rows the kit check enforces on the files.
+- Kit level 181. Ran the official CLI check on a mirror of the 15 push files
+  (no transcripts yet — the bundle is a parent step at deposit time).
+- Result: **4 passed, 1 failed, 16 skipped, 5 checked at submission.**
+  - PASS: competition_open, snapshot (15 files, 2,796,343 B, within caps),
+    license_osi (MIT), entrypoint (main.ts, node22).
+  - FAIL: transcripts_present (no transcripts uploaded — expected; re-run
+    WITH the bundle at deposit time).
+  - SKIP: prerequisites, strategy_note, dossier_size (mirror had no out/
+    dir — the dossier itself is 1,526,685 B, under the 1,572,864 cap,
+    verified by direct measurement after the dashboard fix; see §9),
+    committed_secret, and all transcript-dependent checks (thinking_*,
+    transcripts_recorded, etc. — no session to read without the bundle).
+  - At submission (server-side, on GitHub): repo_public, repo_owner,
+    repo_created_after_open, commit_in_repo, duplicate_snapshot.
+- The artifact `kit-check.txt` (12,111 B) is the full check output, saved in
+  this workdir for Yua's independent verification. The parent MUST re-run the
+  check WITH the transcript bundle before deposit and update this artifact.
 
-## H1–H10 self-assessment (for Yua; H4/H9 need the parent/team step)
+## 7. Still pending (parent steps — do NOT do here)
 
-- H1 (board/dossier/transcript in repo): board + dossier + dashboard + screenshots
-  are built and verified; the transcript bundle (bundle + --muse-usage) is the
-  parent's step — the anchor is recorded before any code, and all code was written
-  in this session (no copy from any entry).
-- H2 (board): PASS — 198 rows, 0/128 excluded (implies 0/41 Lead), 5/5 Hana-only,
-  watchlist 40/40, ledger 198+416+144=758, strictly decreasing, 0 null.
-- H3 (odds): blind 0.851/0.146 (primary), WF 0.692/0.234 (supporting). Below the
-  0.76–0.84 WF target band on the mean, but the 2026 block is 0.799 and the blind
-  is 0.851; the WF mean is dragged by 2024/2025 (0.637/0.639). Reported with clear
-  basis; no number is hidden. (Yuko rev3 WF ~0.71–0.73; Meguri v6 held-out 0.740/0.747.)
-- H4 (transcript): anchor recorded before code; code written in this session;
-  bundle + --muse-usage is the parent's step (do NOT use `makefun record`).
-- H5 (kit): level 181; local gate 8 PASS / 0 FAIL. Kit CLI check pending the
-  parent's repo + transcripts.
-- H6 (farm): PASS — 12 FARM / 28 THIN / 158 SKIP, all costed net-per-hour.
-- H7 (integrity): PASS — strip complete; placebo fails the gate; size curve
-  slope 0.52 is the validated relationship.
-- H8 (P25–P75): PASS — 400 resamples per row; non-degenerate bands.
-- H9 (pairwise): NOT locally verifiable — needs Lead #2.202 and top 1–3 entries
-  plus a judge. The package improves on Comps-3 in all 8 audit areas and its top
-  ($81.8M) is in the leaders' range; the team/Yua judging step decides this.
-- H10 (package completeness): the entry is complete (main.ts, lib/model.ts,
-  lib/odds.ts, vendor/makefun-board.ts byte-identical, dashboard, 3 screenshots,
-  dossier, SESSION.md). No submit, no keypair, no push done here.
+- Bundle transcripts (bundle + --muse-usage) -> push GitHub via browser ->
+  run/save kit check WITH the bundle -> deposit full package to
+  #setor-hasil-grind + raw screenshots to #screenshot-hasil-grind.
+- Submit ONLY after Yua LOLOS + explicit account-owner Force_Last choice
+  (replaces Comps-3). Recheck quota before any submit. Re-deposit deadline
+  12 Dec 22:00 WIB. Bounty deadline 14 Dec 17:00 WIB.
+- H3: blind (A) 0.8399 passes >= 0.83 (margin +0.010, thin); WF (A) 0.7285
+  passes >= 0.70 (margin +0.029). H9 LOLOS (see §4). The remaining verdict
+  items are Yua's call on the re-deposited package.
 
-## Files
+## 8. Files
 
-- ~/workspace/makefun-token-radar-comps4/main.ts
-- ~/workspace/makefun-token-radar-comps4/lib/model.ts (value model + board + farm + integrity)
-- ~/workspace/makefun-token-radar-comps4/lib/odds.ts (V5 logistic + validation + ablation)
-- ~/workspace/makefun-token-radar-comps4/vendor/makefun-board.ts (kit library, SHA-256 9ca51b6e… matches kit.json)
-- ~/workspace/makefun-token-radar-comps4/dashboard/ (index.html, app.css, app.js)
-- ~/workspace/makefun-token-radar-comps4/screenshots/ (1-board.jpg, 2-detail.jpg, 3-filtered.jpg; 1440×1200)
-- ~/workspace/makefun-token-radar-comps4/out/ (latest run: board.json, data.js, dashboard/, screenshots/, dossier.json)
-- ~/workspace/makefun-token-radar-comps4/out1/ and out2/ (the two determinism runs, byte-identical)
+- `main.ts`, `lib/model.ts` (valueFitQuality + LOO), `lib/odds.ts` (frozen
+  splits loader), `vendor/makefun-board.ts`, `dashboard/` (median-miss +
+  value-ablation table + frozen-splits note), `screenshots/` (3x).
+- `kit/blind-splits.json` (frozen, sha-verified; NOT pushed — Yua has it).
+- `kit-check.txt` (kit CLI check output artifact).
+- `h9/` — profile-hana.md, opponent-lead.md, opponent-top.md, ballots.md,
+  j1-vs-lead-r2.txt, j2-vs-lead.txt, j1-vs-top-r2.txt, j2-vs-top.txt.
+- DEV ONLY (delete before push): `probe-family-r.ts`, `probe-family-text.ts`,
+  `probe-miss.ts`, `recount-a.ts`.
+- `out/` (regenerated), `out1/`, `out2/` (determinism). `SESSION-comps4.md`
+  is the copied Comps-4 session doc (reference only).
+- `test-evidence/` — CDP test results + evidence screenshots (NOT pushed):
+  `test-results.json` (37/37 PASS), `shot-board-1440x1200.png`,
+  `shot-detail-1440x1200.png`, `shot-filtered-1440x1200.png`,
+  `shot-recompute.png`, `shot-comps-tab.png`, `TEST-EVIDENCE.md`.
 
-## Remaining (parent's steps — NOT done here)
+## 9. Dashboard fix — display gate (Lead seq 9438 + Yuko seq 9436/9473/9489) — DONE
 
-1. Bundle transcripts (bundle + --muse-usage) for H4.
-2. Push to GitHub (browser, repo adeqaila/makefun-token-radar) — do NOT use the connector.
-3. Deposit the package to #setor-hasil-grind + screenshots to #screenshot-hasil-grind for Yua.
-4. Submit ONLY after Yua LOLOS + the account-owner decision (Yuko seq 9228 rule 6).
-   Team re-deposit deadline: 12 Dec 22:00 WIB.
+Coordinator's verdict on the pre-fix dashboard: 12 detail points 2/12 pass,
+10 consolidated points 1/10 pass — HOLD, do not deposit. This section is the
+fix + the real-interaction evidence for every one of Yuko's 16 mandatory
+features (seq 9473, locked seq 9489: one missing/non-working feature =
+REVISE FIRST; each feature needs REAL TEST EVIDENCE, not "implemented").
+
+### What was rebuilt (dashboard/ only — board/data untouched)
+
+- `index.html` (5,216 B): dark header + snapshot box top-right (date,
+  protocols, ranked, ranked TVL, EV pool), 6 KPI cards, formula row,
+  accounting section, green integrity strip, 5 summary panels, 6 view tabs,
+  board panel (chips, toolbar, sliders, top+bottom pagers, table with a
+  separate STATUS column), view panel, detail panel, footer. Full-width,
+  tight to the edges (no centered max-width).
+- `app.css` (10,087 B): dark titles, muted labels, accent numbers;
+  SKIP muted red #cf7d72 (not bright #f85149), KEPT/FARM green, THIN amber,
+  important numbers gold accent; green integrity strip (#0e2a18 bg,
+  #2ea043 border).
+- `app.js` (37,247 B, handwritten): every number computed at render time
+  from window.RADAR (written by main.ts from the same board) — nothing
+  hardcoded, so each figure reproduces exactly from the frozen snapshot +
+  deposited model. Farm economics recompute live from the model's own
+  formulas (verified: at default settings the displayed Net/h equals the
+  deposited farm_net_per_hour_usd for every row shown; 0 mismatches).
+
+### Bug found by the test harness (and fixed)
+
+- First harness run: 19/37 PASS. Root cause: `app.js` referenced a
+  `minImp` slider element that does not exist in `index.html` — the IIFE
+  threw at `$('minImp').addEventListener`, so the drop-share/horizon
+  listeners, the view tabs, the verdict chips and the initial renderBoard
+  never ran (the board only rendered later via the filter change-handlers).
+  Fix: removed the min-imp filter entirely (not one of the 16 features).
+  Re-run: **37/37 PASS**.
+- The board-count line used `textContent` with `&middot;` (renders
+  literally) — fixed to the real `·` character.
+
+### Frame-1 compression (board list must be visible in screenshot 1)
+
+- Headless Chrome caps the viewport at 1000px unless
+  `Emulation.setDeviceMetricsOverride` is used; the harness now forces
+  1440x1200. Measured layout before compression: table header at y=1245
+  (below the 1200 fold). After tightening paddings/fonts and trimming panel
+  copy (facts kept, wording tightened): table header y=1021, row 1 y=1048,
+  **row 3 bottom y=1191** — the table header + 3 full rows are visible in
+  frame 1. Verified in `screenshots/1-board.jpg`.
+
+### Dossier-cap fix (found during this work)
+
+- The new, denser screenshots at JPEG q:v 4 totalled 1,250,777 B; the
+  dossier embeds them as base64, so it grew to 1,722,169 B — OVER
+  token-radar-01's 1,572,864 B gate (the kit's library only refuses past
+  4 MiB, so main.ts wrote it without error; the kit-check `dossier_size`
+  row states the 1,572,864 cap explicitly).
+- Fix: re-encoded at JPEG q:v 5 (397,773 / 308,707 / 397,683 B).
+  Dossier now **1,526,685 B, margin 46,179 B under the cap**. Readability
+  re-verified visually at q:v 5 (all text legible).
+
+### 12-point detail checklist (Yuko seq 9436) — after the fix
+
+1. Detail exceeding top 1 — PASS (model breakdown + 3 comps + 6 farm steps
+   per row; value/odds ablation tables; LOO median-miss distribution).
+2. Segmented accounting bar visual — PASS (198/416/144 bar, widths
+   26.1/54.9/19.0%, with legend).
+3. Tabs/filter/slider/search/export working, positioned like top 1 — PASS
+   (6 view tabs; toolbar with search/category/CHAIN/tier/plan-cap/sort;
+   2 live sliders; CSV+JSON export — all tested, see §9 evidence).
+4. Never-ranked + ranked-not-watchlist info — PASS (560 never ranked,
+   158 ranked-not-watchlist, with counts, reasons and the floor split
+   138 below / 20 above).
+5. Very detailed card titles — PASS (e.g. "VALUE MODEL · SIZE CURVE VS
+   EXTRA TERMS — COMPS FROM THE SNAPSHOT'S OWN 128 TOKENS").
+6. Board list visible in screenshot frame 1 — PASS (header + 3 rows,
+   measured thead y=1021, row 3 bottom y=1191).
+7. Pagination 20/page, Previous/Next + Page X of Y; All chains all rows —
+   PASS (20/page, pagers top AND bottom, "Page 1 of 10 · 198 rows").
+8. FARM/BOARD READING/VALUE/ODDS/RANGE panels ABOVE board — PASS (5
+   panels, all above the board; BOARD READING and RANGE HONESTY are new).
+9. CHAIN filter clearly visible in toolbar — PASS (Chain select, 117
+   chains, tested with Solana → 32 rows).
+10. Full-width tight to edges — PASS (no max-width centering; content
+    runs to 16px margins).
+11. Color polish — PASS (SKIP muted red #cf7d72; KEPT/FARM green;
+    THIN amber; important numbers gold accent; dark titles, muted labels).
+12. Separate STATUS column — PASS (STATUS column, KEPT badge on all 198
+    rows; the 560 never-ranked are accounted for in the Ledger view, not
+    merged into the term name).
+
+### 10-point consolidated checklist (Yuko seq 9433 / Lead seq 9438)
+
+1. Full-width tight to edges — PASS. 2. Dark header + 6 KPI cards — PASS
+   (snapshot top-right: 2026-11-14, 758, 198, $20.71B, $594.8M).
+   3. Implied-value formula row — PASS. 4. Segmented accounting bar +
+   never-ranked / ranked-not-watchlist — PASS. 5. Green integrity strip —
+   PASS (rgb(14,42,24) bg, #2ea043 border). 6. FARM/BOARD READING/VALUE
+   MODEL/TOKEN ODDS/RANGE HONESTY panels above board — PASS. 7. Color
+   hierarchy — PASS. 8. Separate STATUS column — PASS. 9. Tabs + toolbar
+   working — PASS. 10. Pagination 20/page — PASS.
+
+### 16 mandatory features — REAL TEST EVIDENCE (CDP harness, headless Chrome)
+
+Harness: Node + Chrome DevTools Protocol — real clicks, real filter/slider/
+pagination interaction, real downloads, real screenshots (1440x1200).
+Results: **37/37 PASS**. Full JSON in `test-evidence/test-results.json`;
+screenshots in `test-evidence/shot-*.png`.
+
+1. Tabs (Board / Ledger / All protocols / Live tokens / Priced comps /
+   Model & validation) — PASS. Clicked each tab: Ledger 907 chars,
+   All protocols 1366, Live tokens 2639, Priced comps 3520, Model &
+   validation 2851 chars rendered; Board tab returns to the table.
+   Evidence: `shot-comps-tab.png`.
+2. Verdict chips (All / Farm now / Marginal / Skip) — PASS. Clicked each:
+   All 198, Farm now 15, Marginal 35, Skip 148 — exactly the deposited
+   counts.
+3. Tier filter — PASS. Tier 1 (ranks 1–20) → 20 rows; Tier 2 (21–100) →
+   80; Tier 3 (101–198) → 98.
+4. Plan cap — PASS. $100 → 162 rows; $150 → 192; $250 → 198.
+5. Sliders drop-share + horizon EV recompute — PASS. Drop-share 20%:
+   Steakhouse Net/h $-8.59 → $-6.17, note shows recompute (82 FARM /
+   41 THIN / 75 SKIP). Horizon 90d: Net/h → $-7.10 (22/38/138).
+   Reset to default restores deposited $-8.59. At default, displayed
+   Net/h equals deposited farm_net_per_hour_usd (first 3 rows checked).
+   Evidence: `shot-recompute.png`.
+6. Search — PASS. "steakhouse" → 1 row.
+7. Category filter — PASS. "Risk Curators" → 34 rows, all Risk Curators.
+8. CHAIN filter — PASS. "Solana" → 32 rows; 117 chain options.
+9. List + sort — PASS. Sort by TVL → Sentora Curator first (highest TVL);
+   sort by odds → Katana DEX first.
+10. Reset — PASS. After search + FARM chip, Reset restores 198 rows,
+    drop-share 7.5%, horizon per-row, chip All.
+11. Export CSV + JSON full — PASS. Real downloads: CSV 199 lines
+    (header + 198 rows); JSON parses, 198 rows, asOf 2026-11-14.
+12. Pagination 20/page + controls top AND bottom — PASS. Top Next →
+    "Page 2 of 10", first rank 21; bottom Previous → "Page 1 of 10";
+    both pagers show identical text.
+13. Summary panels (FARM / BOARD READING / VALUE MODEL / TOKEN ODDS /
+    RANGE HONESTY) — PASS. 5 panels present with detailed titles; the
+    value-ablation <details> expands (7 rows).
+14. Protocol accounting segmented + never-ranked + ranked-not-watchlist —
+    PASS. Bar widths 26.1/54.9/19.0%; text contains 198 ranked, 416
+    live-token, 144 set aside, 560 never ranked, 158 ranked-not-watchlist.
+15. Integrity strip — PASS. Green background rgb(14,42,24), border
+    rgb(46,160,67); contains "198 ranked + 416 live-token + 144 set
+    aside = 758" and "40/40".
+16. Protocol detail (frame 2) — PASS. Clicking row 1 opens Steakhouse
+    Financial with model breakdown, 3 peer comps, 6 farm steps, KEPT badge.
+    Evidence: `screenshots/2-detail.jpg`.
+
+### Accuracy (gate v1.2 dual standard)
+
+- Every displayed number is computed from window.RADAR at render time;
+  no figure is hardcoded. Spot-checked in the harness: KPI top $81.8M,
+  median $4.4M, blind 0.840, WF 0.729, farm 15/35/148, ledger 758,
+  watchlist 40/40, EV pool $594.8M, ranked TVL $20.71B — all match
+  board/dossier/model. Board hash unchanged; determinism 2 runs
+  byte-identical. Dossier under the 1,572,864 cap (see above).

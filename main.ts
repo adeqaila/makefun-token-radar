@@ -5,7 +5,7 @@
 //
 // The program reads the sealed snapshot from /input/snapshot.json (or --input
 // <file|dir>), calibrates the comps-2 value model and fits the token-odds model
-// (lib/odds.ts, logistic V5) on the snapshot's own protocols, builds the 198-row
+// (lib/odds.ts, logistic V6) on the snapshot's own protocols, builds the 198-row
 // canonical board, and writes /output/board.json, /output/data.js, /output/dashboard/
 // and /output/screenshots/ (copied from this repository), and /output/dossier.json
 // with buildDossier from vendor/makefun-board.ts.
@@ -88,7 +88,7 @@ writeFileSync(join(out, 'dossier.json'), buildDossier(out, { text_max_bytes: TEX
 const v = radar.oddsValidation;
 process.stdout.write(
   `token radar: ${snapshot.protocols.length} protocols, ${snapshot.watchlist.length} on the watchlist, ${board.length} rows scored (${radar.earlySize} early, ${radar.liveSize} live set aside, ${radar.setAsideSize} set aside)\n` +
-    `token radar: odds blind AUC ${v.blindAuc.toFixed(3)} / Brier ${v.blindBrier.toFixed(3)}; walk-forward AUC ${v.wfAuc.toFixed(3)} / Brier ${v.wfBrier.toFixed(3)}\n` +
+    `token radar: odds blind (A) AUC ${v.blindAuc.toFixed(3)} / Brier ${v.blindBrier.toFixed(3)} (SD ${v.blindSd.toFixed(3)}, min ${v.blindMin.toFixed(3)}, max ${v.blindMax.toFixed(3)}; all-758 ${v.blindAucAll758.toFixed(3)} / ${v.blindBrierAll758.toFixed(3)}); walk-forward (A) combined AUC ${v.wfAuc.toFixed(3)} / Brier ${v.wfBrier.toFixed(3)}\n` +
     `token radar: farm verdicts FARM ${radar.verdictCounts.FARM} / THIN ${radar.verdictCounts.THIN} / SKIP ${radar.verdictCounts.SKIP}\n` +
     `token radar: wrote ${join(out, 'board.json')}, ${join(out, 'data.js')}, ${join(out, 'dashboard')} (3 files), ${join(out, 'screenshots')} (${shots.length} images) and ${join(out, 'dossier.json')}\n`,
 );
