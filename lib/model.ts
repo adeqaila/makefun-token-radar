@@ -425,11 +425,18 @@ export function peersFor(
   }));
 }
 
-/** Six concrete farm steps for one row. */
+/** Nine concrete farm steps for one row (H6: 8–10 costed steps per protocol).
+ * Every step carries an explicit cost or time so the plan is a real budget, not a
+ * checklist: setup gas, the deposit, a 24h re-verification, weekly checks, a
+ * weekly ledger with an emergency exit, the token watch, a delay plan with
+ * weekly re-pricing, and the claim/withdraw. The verdict and net-per-hour are
+ * unchanged — these steps spend the cost the dashboard already priced. */
 export function farmSteps(p: SnapshotProtocol, row: BoardRow): string[] {
   const chain = p.chains[0] ?? 'Ethereum';
   const cap = row.farm_capital_usd;
   const hold = row.farm_hold_days;
+  const weeklyGas = gasPerWeek(p.chains);
+  const extraWeekly = weeklyGas + (cap * OPPORTUNITY_PER_MONTH * 7) / 30;
   const steps: string[] = [];
   steps.push(
     `Set up a ${chain} wallet and fund it with $${cap} of stablecoins plus gas; use a fresh address kept only for this farm so the position stays clean.`,
@@ -441,10 +448,19 @@ export function farmSteps(p: SnapshotProtocol, row: BoardRow): string[] {
     `Deposit the $${cap} into the protocol's main position and keep the receipt; record the entry TVL and the date so the exit can be compared against it.`,
   );
   steps.push(
+    `Re-verify 24 hours after the deposit: confirm the deposit landed, the TVL is still about $${Math.round(p.tvl_usd / 1e6)}M, and the gas spent so far is within the $${row.farm_cost_usd.toFixed(2)} total the dashboard priced — if the deposit did not land, stop and recover it before adding anything more.`,
+  );
+  steps.push(
     `Check the position once a week for ${hold} days (about 10 minutes each week): verify the balance, the accrued points or rewards, and that no new fee or lock appeared.`,
   );
   steps.push(
+    `Keep a weekly ledger (date, balance, points, gas spent) and set an emergency exit: if the TVL falls more than 30% below the entry TVL, or the protocol announces a lock, exit at once even before the token launches — the exit costs one more gas transaction, about $${weeklyGas.toFixed(2)} on ${chain}.`,
+  );
+  steps.push(
     `Watch for a token announcement from the protocol's official channels; do not act on a rumour or a third-party airdrop link, and never sign a transaction that spends more than the deposit.`,
+  );
+  steps.push(
+    `If the token is delayed past the ${hold} days, extend at most 14 extra days and re-price the cost each week (about $${extraWeekly.toFixed(2)} a week in gas plus opportunity cost); if the extra cost eats the expected gross, withdraw and log the loss instead of waiting indefinitely.`,
   );
   steps.push(
     `After ${hold} days, or when the token launches, claim and withdraw: take the position out, keep the claim receipt, and log the net result against the $${row.farm_cost_usd.toFixed(2)} cost the dashboard priced.`,
@@ -554,6 +570,9 @@ export interface IntegrityStrip {
   nulls: number;
   placeboFailsGate: boolean;
   sizeCurveSlope: number;
+  /** Rows recomputed from the snapshot on this run: the board is rebuilt from the
+   * snapshot every run, so this equals boardRows (Yua seq 9527 polish: show it). */
+  recomputedRows: number;
 }
 
 export function integrityStrip(
@@ -605,6 +624,7 @@ export function integrityStrip(
     nulls,
     placeboFailsGate: !placeboSorted,
     sizeCurveSlope,
+    recomputedRows: boardRows,
   };
 }
 
