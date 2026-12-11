@@ -19,6 +19,186 @@ supaya tidak ada ambiguitas lagi.
 terpotong) dicatat di seksi ronde yang bersangkutan; bila artefak percobaan
 hilang, kehilangan itu dicatat jujur, bukan ditutup-tutupi.
 
+## Comps-5 REVISI RONDE 3b (follow-up H9 frame, parent 11 Des ~05:50 WIB) — FRAME duels c5r5
+
+Alasan revisi: c5r4 GAGAL gate H9 vs top-pattern (J1 6,5 < 7; J2 7,5) —
+penahan K3 + K10 di kedua juri (tabel per-fold odds + ablasi collapsed,
+tidak ter-render di frame). Perbaikan: frame BARU screenshots/4-model.jpg
+(326.860 B, JPEG q70, sha256 ae0f6f0a…, salinan byte-identik di
+out/screenshots/4-model.jpg) — tab "Model & validation", ketiga tabel
+TER-RENDER TERBUKA: value-model fit quality (10 baris), odds validation
+dengan blok per-fold WF 2024 0,746 / 2025 0,733 / 2025+ 0,787 (6 baris),
+per-term ablation (12 baris). Operator memverifikasi dengan MEMBACA gambar.
+Frames 1–3 TIDAK berubah (byte-identik c5r4). Model/board/data/dossier/
+transcripts DIKUNCI — tidak ada yang diubah ronde ini.
+Metode sama: 2 juri, 10 kriteria FRAME F1–F10, urutan dibalik J2, konvensi
+per-criterion-sum TETAP berlaku. Juri sama: J1 CrowLLM
+nemotron-3.5-super-vl:free, J2 coarena gemini-3-8-flash. Transkripsi visual
+tunggal per kandidat ronde ini (h9/frame-hana-transcription-c5r5.md,
+h9/frame-lead-transcription-c5r5.md — bukan per-juri seperti c5r4); frame
+Lead identik c5r4 (repo sama @ 969148bb).
+
+Keterbatasan yang dicatat jujur:
+- **Prompt J1-vs-top REKONSTRUKSI, bukan file asli.** Runtime restart di
+  tengah Duel 2 J1 menghapus seluruh /tmp — prompt asli c5r5
+  (/tmp/h9-judge-r5/*.txt) + template prompt r4 (/tmp/h9-judge-r4/) +
+  gambar kerja Lead (/tmp/h9-judge-r4/lead-*.jpg) + /tmp/shot-r5-4.jpg
+  HILANG. J1 merekonstruksi prompt dari komponen kanonik yang sama:
+  header verbatim, transkripsi Hana verbatim (file workspace),
+  opponent-top.md verbatim, F3–F10 + aturan scoring + format output
+  verbatim dari tail prompt; yang didekati hanya wording F1/F2 dan catatan
+  header seksi B (makna sama). Rekonstruksi 23.079 B vs asli 23.054 B
+  (+25 B). Salinan rekonstruksi + output mentah Duel 2 J1 disimpan
+  durable di ~/workspace/makefun-token-radar-shot/h9-prompts-r5/
+  (j1-top-r5-reconstructed.txt, j1-top-r5-raw.txt — raw identik byte-dengan
+  balot final, sha256 3dc7cd72…). Balot Duel 2 J1 lengkap, jumlah
+  per-kriteria = TOTAL, penalaran bocor SEPAKAT dengan baris balot — DITERIMA
+  sebagai valid; TIDAK diulang (template r4 hilang sehingga prompt asli
+  byte-exact tidak bisa dipulihkan; ulang hanya menambah varians sampling,
+  bukan ketepatan). Prompt c5r5 lain (j1-lead, j2-lead, j2-top) dipakai JURI
+  dalam bentuk ASLI sebelum wipe — balotnya tetap di repo; file promptnya
+  ikut hilang, dicatat di sini.
+- Kedua file J1 diawali penalaran deliberasi yang bocor sebelum blok balot
+  (pola sama seperti c5r4); balot final konsisten dan yang berlaku jumlah
+  per-kriteria. Di j1-vs-lead-c5r5.txt deliberasi sempat menimbang K9 = 1
+  vs seri sebelum balot menetapkan seri 0,5 — timbangan terbuka, bukan
+  pertentangan dengan baris balot. Tidak ada file try<N> (semua duel
+  percobaan pertama, balot tidak diedit).
+
+### vs Lead #2.202 — FRAME vs FRAME (A=Hana J1, B=Hana J2)
+
+- Judge 1 (A=Hana, B=Lead): Hana **9.5/10**. K1–K8 semua Hana, K9 seri
+  0,5/0,5, K10 Hana. Jumlah per-kriteria = TOTAL line (A 9,5/B 0,5).
+  Raw ballot: j1-vs-lead-c5r5.txt (sha256 46fe3635…).
+- Judge 2 (A=Lead, B=Hana, order reversed): Hana **9.5/10** (B=9,5).
+  K1 0,5–1, K2 0,5–1, K3 0–1, K4 0,5–1, K5 0–1, K6 0–1, K7 0,5–1,
+  K8 0,5–1, K9 0,5–0,5, K10 0–1. Jumlah per-kriteria = TOTAL line
+  (A 3,0/B 9,5). Raw ballot: j2-vs-lead-c5r5.txt (sha256 a58b1c72…).
+- Average: **9.5/10**. Both judges >= 7/10: PASS.
+
+### vs top 1–3 pattern — FRAME vs TOP-PATTERN STANDARD (bukan head-to-head)
+
+- Judge 1 (A=Hana, B=top-pattern): Hana **7.5/10** (naik dari 6,5 di c5r4
+  — K3 0→0,5, K10 0→1 setelah frame 4; K9 turun 1→0,5 seri). K1 seri,
+  K2 Hana, K3 seri, K4 Hana, K5 Hana, K6 seri, K7 seri, K8 Hana, K9 seri,
+  K10 Hana. Jumlah per-kriteria = TOTAL line (A 7,5/B 2,5). Raw ballot:
+  j1-vs-top-c5r5.txt (sha256 3dc7cd72…) — prompt rekonstruksi, lihat
+  catatan di atas.
+- Judge 2 (A=top-pattern, B=Hana, order reversed): Hana **9.5/10**
+  (B=9,5; naik dari 7,5 di c5r4 — K3 1–0,5→1–1, K6 0,5–1 tetap, K10
+  1–0→1–1). K1 seri 1–1, K2 seri 1–1, K3 seri 1–1, K4 seri 1–1,
+  K5 0–1, K6 0,5–1, K7 0–0,5, K8 seri 1–1, K9 seri 1–1, K10 seri 1–1.
+  Jumlah per-kriteria = TOTAL line (A 7,5/B 9,5). Raw ballot:
+  j2-vs-top-c5r5.txt (sha256 791c0f9e…).
+- Average: **8.5/10**. Both judges >= 7/10: PASS.
+
+### H9 verdict — Comps-5 revisi ronde 3b
+
+**H9 LOLOS**: all four duels >= 7/10 in both judges (Lead 9,5/9,5;
+top 7,5/9,5). Balot terlemah kini 7,5 (J1 vs top — masih di atas bar 7,
+tapi margin tipis 0,5; K1/K3/K6/K7/K9 seri di duel itu). Penahan c5r4
+(K3 + K10) TERTUTUP oleh frame 4-model: J1 K3 0→0,5 + K10 0→1; J2 K3
+dan K10 kini seri penuh 1–1. Per-criterion detail is in the raw ballot
+files (j1-vs-lead-c5r5.txt, j2-vs-lead-c5r5.txt, j1-vs-top-c5r5.txt,
+j2-vs-top-c5r5.txt) plus transkripsi visual (frame-hana-transcription-
+c5r5.md, frame-lead-transcription-c5r5.md). J1 agent
+1d64b114-6f08-43cc-aa08-da13a6b040fd; J2 agent
+ac118e00-dc01-4797-9d0f-4139c57463f0.
+
+## Comps-5 REVISI RONDE 3 (Yuko seq 10064 butir 3) — FRAME duels run 11 Des 2026 atas screenshot BARU (framing fix)
+
+Alasan revisi: Yua TOLAK 87/100 @51c139b5 (seq 10060/10061) — H9 duel profil
+teks bukan frame. Ronde ini menilai FRAME RENDER, bukan profil teks: juri
+melihat screenshot dashboard yang disetor (Hana: 3 frame baru fullPage /
+#detailPanel, 1-board 511.741 B, 2-detail 192.424 B, 3-filtered 511.767 B).
+Metode: 2 juri, 10 kriteria FRAME (F1 board, F2 value, F3 odds, F4 farm,
+F5 strip Aura, F6 integrity, F7 filter/kontrol, F8 detail, F9 thumbnail,
+F10 tabel bukti — nilai HANYA dari yang terlihat di frame), urutan dibalik
+J2. Juri sama: J1 CrowLLM nemotron-3.5-super-vl:free, J2 coarena
+gemini-3-8-flash. Konvensi per-criterion-sum di atas TETAP berlaku.
+
+Keterbatasan yang dicatat jujur:
+- Duel frame NON-BLIND: frame tidak bisa dianonimkan tanpa mengubah gambar,
+  jadi juri tahu mana frame Hana — dicatat di prompt dan balot; urutan tetap
+  dibalik untuk J2 (B=Hana).
+- Hermes CLI text-only (tidak ada dukungan input gambar di --help): juri
+  menilai lewat TRANSSKRIPSI VISUAL yang dibuat operator dari keenam gambar
+  (h9/frame-hana-transcription-c5r4-j1.md, frame-lead-transcription-c5r4-j1.md,
+  frame-hana-transcription-c5r4-j2.md, frame-lead-transcription-c5r4-j2.md).
+  Transkripsi dibuat dari yang terlihat di gambar, bukan dari profil teks.
+- vs Lead adalah DUEL FRAME ASLI: 3 frame Lead diunduh dari repo publik
+  mumun110795/token-radar-20261127 @ 969148bb (screenshots/1-board.jpg
+  250.429 B, 2-detail.jpg 249.608 B, 3-filtered.jpg 250.781 B — ukuran cocok
+  listing GitHub; salinan kerja /tmp/h9-judge-r4/lead-*.jpg, bukan file repo).
+- vs top 1–3 BUKAN duel frame head-to-head: tidak ada satu frame entri top
+  yang renderable (repo golden-sparrow-18-2329 tidak ditemukan di GitHub, 0
+  hasil; opponent-top.md adalah POLA komposit dari studi). Duel 2 = frame
+  Hana vs STANDAR FRAME pola top (bagian Dashboard opponent-top.md).
+  Jangan diklaim sebagai duel lawan satu entri top.
+
+### vs Lead #2.202 — FRAME vs FRAME (A=Hana J1, B=Hana J2)
+
+- Judge 1 (A=Hana, B=Lead): Hana **9.0/10**. K1–K8 semua Hana, K9 seri
+  0,5/0,5, K10 seri 0,5/0,5. Jumlah per-kriteria = TOTAL line (A 9,0/B 1,0).
+  CATATAN: file diawali penalaran deliberasi yang bocor (fragmen ": 1/0 /
+  K9: 0.5/0.5 or 1/0.5 / K10: ?" + penalaran F10 + timbangan aritmetika
+  skenario 8,5 vs 9,5) SEBELUM blok balot; balot final konsisten
+  (K7=1, K9=0,5, K10=0,5 → 9,0) dan yang berlaku jumlah per-kriteria balot.
+  Tidak ada file try<N> (satu percobaan, balot tidak diedit). Raw ballot:
+  j1-vs-lead-c5r4.txt.
+- Judge 2 (A=Lead, B=Hana, order reversed): Hana **8.0/10** (B=8,0).
+  K1 0,5–1, K2 0,5–1, K3 0–0,5, K4 0,5–1, K5 0–1, K6 0,5–1, K7 0,5–0,5,
+  K8 0,5–1, K9 1–0,5, K10 0–0,5. Jumlah per-kriteria = TOTAL line
+  (A 4/B 8). Lengkap, percobaan pertama, tanpa penalaran bocor. Raw ballot:
+  j2-vs-lead-c5r4.txt.
+- Average: **8.5/10**. Both judges >= 7/10: PASS.
+
+### vs top 1–3 pattern — FRAME vs TOP-PATTERN STANDARD (bukan head-to-head)
+
+- Judge 1 (A=Hana, B=top-pattern): Hana **6.5/10** — DI BAWAH BAR 7/10.
+  K1 seri, K2 Hana, K3 top-pattern (A:0 — angka blind/WF terlihat tapi
+  per-fold odds + tabel ablasi collapsed/tidak terlihat di frame), K4 seri,
+  K5 Hana, K6 Hana, K7 Hana, K8 seri, K9 Hana, K10 top-pattern (A:0 — tidak
+  ada tabel bukti per-fold/ablasi/ledger yang ter-render; semua link
+  validasi collapsed). Jumlah per-kriteria = TOTAL line (A 6,5/B 3,5).
+  CATATAN: file diawali penalaran deliberasi yang bocor (kalimat terpotong
+  soal F3) sebelum header + blok balot; header pelabelan "FRAME vs
+  TOP-PATTERN STANDARD (bukan duel frame head-to-head — tidak ada satu
+  frame entri top)" ADA di file. Tidak ada file try<N>. Raw ballot:
+  j1-vs-top-c5r4.txt.
+- Judge 2 (A=top-pattern, B=Hana, order reversed): Hana **7.5/10** (B=7,5).
+  K1 seri, K2 seri, K3 1–0,5, K4 seri, K5 0–1, K6 0,5–1, K7 0–0,5, K8 seri,
+  K9 1–0,5, K10 1–0. Jumlah per-kriteria = TOTAL line (A 7,5/B 7,5).
+  CATATAN: file balot TIDAK membawa header pelabelan di dalam file (klaim
+  operator soal header tidak cocok dengan isi file — diverifikasi builder
+  ronde 3 dengan grep: 0 kemunculan "TOP-PATTERN"/"FRAME"); pelabelan
+  "frame vs top-pattern standard" dicatat DI SINI dan di laporan builder,
+  bukan di dalam balot; balot tidak diedit. CATATAN K10: J2 memberi Hana
+  0,5 di duel vs Lead (tabel sensitivitas net/h ter-render) tapi 0 di duel
+  vs top dengan alasan bukti tampil sebagai panel teks/link tanpa tabel
+  ter-render — inkonsistensi antar-duel juri yang sama, dibiarkan apa adanya;
+  yang berlaku jumlah per-kriteria tiap balot. Raw ballot:
+  j2-vs-top-c5r4.txt.
+- Average: **7.0/10**. Both judges >= 7/10: FAIL (J1 6,5 < 7).
+
+### H9 verdict — Comps-5 revisi ronde 3 (frame duels)
+
+**H9 TIDAK LOLOS**: set vs Lead lolos (9,0/8,0) tapi set vs top-pattern
+GAGAL gate kedua-juri-≥7/10 (J1 6,5 / J2 7,5). Penahan yang sama di kedua
+juri: **K3** (J1 0, J2 0,5 — per-fold odds + tabel ablasi tidak ter-render
+di frame; link validasi collapsed) dan **K10** (J1 0, J2 0 di duel top —
+tidak ada tabel bukti per-fold/ablasi/ledger yang ter-render di frame
+Hana). K9 (thumbnail) campur: J1 memberi Hana 1 vs pola-top tapi seri
+0,5 vs Lead; J2 memberi Hana 0,5 di kedua duel (lima panel padat dinilai
+kurang terbaca saat diperkecil). Temuan ini menunjuk perbaikan frame yang
+konkret: tampilkan tabel validasi (per-fold odds + ablasi) dalam keadaan
+TERBUKA di salah satu frame (mis. tab Model & validation), bukan di balik
+link collapsed — baru duel frame ulang. Per-criterion detail is in the raw
+ballot files (j1-vs-lead-c5r4.txt, j2-vs-lead-c5r4.txt, j1-vs-top-c5r4.txt,
+j2-vs-top-c5r4.txt) plus transkripsi visual (frame-*-transcription-c5r4-*.md).
+J1 agent 1b55b5ec-6929-4f64-a26e-041d712dcc34; J2 agent
+475cccdd-f886-43ca-8248-fa02f9ee3242.
+
 ## Comps-5 REVISI RONDE 2 (Yua seq 9994) — duels run 11 Des 2026 atas profil/board BARU (ensemble odds-v8)
 
 Alasan revisi: Yua TOLAK 80/100 (seq 9994) — plafon odds (WF AUC 0,7602 /

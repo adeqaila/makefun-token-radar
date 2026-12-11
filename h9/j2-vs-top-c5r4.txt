@@ -1,0 +1,22 @@
+K1. A: 1 — B: 1
+K2. A: 1 — B: 1
+K3. A: 1 — B: 0.5
+K4. A: 1 — B: 1
+K5. A: 0 — B: 1
+K6. A: 0.5 — B: 1
+K7. A: 0 — B: 0.5
+K8. A: 1 — B: 1
+K9. A: 1 — B: 0.5
+K10. A: 1 — B: 0
+TOTAL: A: 7.5 — B: 7.5
+
+K1. Both render 198 rows, top EV, median EV, and clear rank ordering.
+K2. Both show fitted value formulas, LOO/WF miss metrics, per-fold results, and ablation evidence.
+K3. A specifies blind/WF AUC, Brier, and per-fold odds; B reports blind/WF AUC and Brier but lacks per-fold odds.
+K4. Both display FARM/THIN/SKIP counts, costed net/h metrics, and fully priced farm plan steps.
+K5. B explicitly renders the Aura sequence top-10 benchmark strip; A's specification omits this strip entirely.
+K6. B displays the full integrity strip (758 ledger, placebo test, curve slope 0.49); A lacks placebo and slope details.
+K7. B includes search, category, chain, verdict chips, and sort, but lacks deep linking; A specifies no UI controls.
+K8. Both provide a complete detail view with metrics breakdown, peer comps, and an itemized farm plan.
+K9. A standard balances density; B's five descriptive panels are small and densely packed, hurting thumbnail readability.
+K10. A standard includes visible evidence tables rendered in frame; B presents evidence primarily as text panels and links without rendered tables.

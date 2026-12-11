@@ -1,0 +1,23 @@
+K1. A: 1 — B: 1
+K2. A: 1 — B: 1
+K3. A: 1 — B: 1
+K4. A: 1 — B: 1
+K5. A: 0 — B: 1
+K6. A: 0.5 — B: 1
+K7. A: 0 — B: 0.5
+K8. A: 1 — B: 1
+K9. A: 1 — B: 1
+K10. A: 1 — B: 1
+TOTAL: A: 7.5 — B: 9.5
+
+K1. Both display 198-row coverage, top and median EV values, and visible row ranks.
+K2. Both state fitted formulas, LOO/WF miss metrics, per-fold evaluations, and ablation data.
+K3. Both report blind and walk-forward AUC/Brier with per-fold results and term ablations.
+K4. Both present FARM/THIN/SKIP counts, costed net/hour figures, and priced farm action steps.
+K5. B displays the full Aura comparison strip benchmarking against the top-10 band; A has none.
+K6. B includes 758 ledger accounting, placebo gate pass, and curve slope; A omits the placebo test.
+K7. B shows search, category, chain, chips, and sort controls (lacking deep links
+); A mentions no UI filter controls.
+K8. Both detail views provide row breakdowns, peer comps, and full priced farm plans.
+K9. Key headers, metrics, and labels remain legible in thumbnails for both.
+K10. Both render complete evidence tables covering per-fold, ablation, and ledger metrics.

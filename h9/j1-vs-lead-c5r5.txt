@@ -1,0 +1,26 @@
+PI numbers stay readable. B's frame is 1440x900 viewport, header/summary readable when shrunk, table sub-lines hard. 
+  The criterion: header, numbers, labels readable when shrunk. A: headers ✓, KPI numbers ✓, labels? body text small but headers/KPI readable. B: header ✓, summary bar ✓, but table sub-lines (labels) hard to read. 
+  A seems slightly better (KPI numbers readable, and detail frame all legible). But both have some small-text issues. Is it clearly better for A? A's body text becomes small at thumbnail; B's sub-lines hard to read. Comparable. I think this is a tie or slight A. Given A explicitly notes "headers and KPI numbers stay readable" and B notes "table's small grey sub-lines become hard to read", A's critical numbers are more readable. I'll lean A: 1, B: 0? Or tie 0.5/0.5?
+  
+  Hmm. Both are readable for header/numbers at thumbnail per their notes. A says body text small but headers/KPI readable. B says header/summary readable but sub-lines hard. The criterion is "header, numbers, labels readable when shrunk." For A: header ✓, numbers ✓ (KPI), labels — panel labels? The headers are readable. For B: header ✓, numbers (summary bar) ✓, labels (sub-lines) ✗ hard. So A
+K1. A: 1 — B: 0
+K2. A: 1 — B: 0
+K3. A: 1 — B: 0
+K4. A: 1 — B: 0
+K5. A: 1 — B: 0
+K6. A: 1 — B: 0
+K7. A: 1 — B: 0
+K8. A: 1 — B: 0
+K9. A: 0.5 — B: 0.5
+K10. A: 1 — B: 0
+TOTAL: A: 9.5 — B: 0.5
+1. K1: A lists all 198 rows with top EV $29.9M and median $1.6M; B's board viewport stops at row 8 with no row total or median shown.
+2. K2: A displays the fitted size-curve formula with LOO/WF miss and term ablation; B's board shows no value-model formula.
+3. K3: A renders blind/WF AUC+Brier plus per-fold odds and term-ablation tables; B shows per-row odds % only, no AUC/Brier/ablation.
+4. K4: A shows FARM/THIN/SKIP counts, per-row net/h, and a complete priced 9-step farm plan; B's plan cuts off after step 2 and no net/h column appears.
+5. K5: A includes the walk-forward vs top-10 Aura comparison strip on the cover; B has no such strip.
+6. K6: A carries a green integrity strip (ledger 758, placebo fails, slope 0.49); B has no integrity strip.
+7. K7: A exposes search/category/chain/tier/verdict chips/sort/export/sliders; B shows fewer controls (no tier/export/sliders visible).
+8. K8: A's detail view shows value breakdown, three peer comps, and all nine farm steps legible; B's detail cuts the plan after step 2 and shows no comps.
+9. K9: Tie — both keep header and key numbers readable when shrunk; each has a minor small-text limitation (A body text, B table sub-lines).
+10. K10: A's Model & validation view renders all three evidence tables open; B's MODEL & PROOF tab is never opened, so no tables are visible.

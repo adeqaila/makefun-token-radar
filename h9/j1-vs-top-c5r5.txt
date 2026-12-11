@@ -1,0 +1,30 @@
+"the bar a challenger must beat" — a strong composite. If I give A 1 on almost everything, A wins big, which might not reflect B being "the bar." But the instructions are explicit: score ONLY on what's visible/specified, be impartial, give 0.5 only on genuine tie. So I should follow the evidence, not the "bar to beat" framing.
+
+Let me reconsider each with strict evidence:
+
+F1: Both have 198 rows, top/median EV, watchlist, ledger counts. A explicit numbers; B specified (some "implied"). Genuine tie on presence → 0.5/0.5.
+
+F2: Value model needs formula + LOO/WF miss + term ablation. A: formula ✓ (explicit), LOO ✓ (3.30x), WF ✓ (2.94x), term ablation ✓ (frame 4 table). B: size curve ✓, median miss ~2x LOO ✓, WF miss for value model ✗ (not stated), term ablation for value model ✗ (ablation is under token odds, and it's "per-term ablation (2 held-out tests per term)" which could apply to value... actually B's token odds section has per-term ablation; value model section says "tested held-out twice"). The criterion F2 specifically: fitted size-curve formula, LOO/WF miss, term ablation. B lacks explicit WF miss and term ablation in value model. A:1, B:0.
+
+F3: Odds: blind AUC/Brier, WF AUC
+K1. A: 0.5 — B: 0.5
+K2. A: 1 — B: 0
+K3. A: 0.5 — B: 0.5
+K4. A: 1 — B: 0
+K5. A: 1 — B: 0
+K6. A: 0.5 — B: 0.5
+K7. A: 0.5 — B: 0.5
+K8. A: 1 — B: 0
+K9. A: 0.5 — B: 0.5
+K10. A: 1 — B: 0
+TOTAL: A: 7.5 — B: 2.5
+K1. Tie: both show 198 rows, top/median EV, watchlist 40/40, ledger 198+416+144=758.
+K2. A renders the fitted size-curve formula with LOO 3.30x / WF 2.94x miss and a value-model term-ablation table; B's standard gives the curve and ~2x LOO miss but no explicit WF miss or value-model term ablation.
+K3. Tie: both report blind AUC/Brier, walk-forward AUC/Brier, per-fold blocks, and per-term ablation.
+K4. A shows FARM/THIN/SKIP counts (188/5/5), costed net/h per row, and all 9 priced farm steps; B states a threshold class and priced steps but no explicit verdict counts.
+K5. A renders the Aura comparison strip (WF miss/Brier/AUC vs top-10 band); B's standard does not specify an Aura strip on the cover.
+K6. Tie: both show ledger 758, placebo gate, and size-curve slope.
+K7. Tie: A shows search/category/chain/verdict chips/sort; B specifies filters plus deep links; neither is clearly better on what is visible.
+K8. A's detail frame shows value breakdown, three comps, and all 9 numbered farm steps; B specifies per-row priced steps but not full breakdown completeness.
+K9. Tie: A notes header/numbers stay legible at thumbnail; B specifies three 1440x1200 screenshots, readability implied rather than demonstrated.
+K10. A renders all three evidence tables open in the Model & validation frame including per-fold WF blocks; B only specifies evidence-table visibility.

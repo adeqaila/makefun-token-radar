@@ -1,0 +1,22 @@
+K1. A: 0.5 — B: 1
+K2. A: 0.5 — B: 1
+K3. A: 0 — B: 1
+K4. A: 0.5 — B: 1
+K5. A: 0 — B: 1
+K6. A: 0 — B: 1
+K7. A: 0.5 — B: 1
+K8. A: 0.5 — B: 1
+K9. A: 0.5 — B: 0.5
+K10. A: 0 — B: 1
+TOTAL: A: 3 — B: 9.5
+
+K1: B shows 198 rows, top EV ($29.9M), median EV ($1.6M), and ranks; A shows ranks but ranks 234 rows and lacks top/median EV figures.
+K2: B provides the fitted formula, LOO/WF misses, per-fold figures, and ablation; A shows LOO miss and multipliers but lacks formula, per-fold, and ablation.
+K3: B displays blind/WF AUC and Brier, per-fold splits, and ablation table; A shows no odds validation metrics.
+K4: B shows verdict counts, net/h costing column, and 9 priced steps; A has counts and partial steps but lacks net/h.
+K5: B includes the complete Aura comparison strip against top-10 bands; A has none.
+K6: B renders the integrity strip with  ledger 758, placebo test, and slope 0.49; A has no integrity strip.
+K7: B includes search, category, chain, verdict chips, sort, and export controls; A has search, category, chain, verdict, and sort, but lacks verdict chips or deep links.
+K8: B provides full row detail, three-peer comps, valuation breakdown, and complete 9-step farm plan; A's farm plan is cut off after step 2.
+K9: Both candidates have readable headers and key numbers when shrunk, but small sub-text degrades in thumbnail views for both.
+K10: B renders full tables for value-model fit, odds validation per-fold, and ablation in frame 4; A shows no evidence tables.

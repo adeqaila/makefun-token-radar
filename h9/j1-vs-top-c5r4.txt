@@ -1,0 +1,27 @@
+ed call: A shows blind AUC/Brier and WF AUC/BRIER with actual numbers (fully satisfies those two), but per-fold and ablation are not visible (collapsed links). B describes blind AUC, WF AUC, Brier (all reported) AND per-term ablation, but no per-fold. So B satisfies: blind, WF, Brier, ablation = all except per-fold. A satisfies: blind, WF only. B clearly covers more of the criterion → B: 1, A: 0.
+
+Wait, but I should double check: is "Brier" separate from blind/WF? Criterion: "blind AUC/Brier, WF AUC/Brier, per-fold, ablation." So elements: (1) blind AUC, (2) blind Brier, (3) WF AUC, (4) WF Brier, (5) per-fold, (6) ablation. A: 1,2,3,4 ✓ (numbers visible); 5,6 ✗. B: blind AUC ✓ (~0.85), WF AUC ✓ (~0.80), Brier "all reported" ✓ (so blind Brier + WF Brier reported), per-fold ✗, ablation ✓ (described per-term). So B: 1,2,3,4,6 ✓; 5 ✗. A: 1,2,3,4 ✓; 5,6 ✗. B clearly better (has ablation). → A: 0, B: 1.
+
+Hmm OK but I'm a little uncomfortable giving A a 0 when it has explicit numbers. But the criterion explicitly demands per-fold and ablation, which A lacks visibly. The instructions are strict: collapsed = not visible. I'll go A: 0, B: 1 for F3? Let me reconsider once more whether to give
+FRAME vs TOP-PATTERN STANDARD (bukan duel frame head-to-head — tidak ada satu frame entri top)
+K1. A: 0.5 — B: 0.5
+K2. A: 1 — B: 0
+K3. A: 0 — B: 1
+K4. A: 0.5 — B: 0.5
+K5. A: 1 — B: 0
+K6. A: 1 — B: 0
+K7. A: 1 — B: 0
+K8. A: 0.5 — B: 0.5
+K9. A: 1 — B: 0
+K10. A: 0 — B: 1
+TOTAL: A: 6.5 — B: 3.5
+K1 tie: both state 198 rows with top EV and median; A renders them, B describes them canonically.
+K2 A: fitted formula, LOO/WF miss, per-fold, and inline nameSub ablation are all visible; B lacks per-fold and an explicit formula.
+K3 B: blind AUC/WF AUC/Brier and per-term ablation are described; A's per-fold odds and ablation tables are collapsed/not visible.
+K4 tie: both show costed FARM/THIN/SKIP verdicts with net/h and a full priced farm plan per row.
+K5 A: aura strip (WF miss/Brier/AUC vs top-10 band) is fully visible; the pattern never describes one.
+K6 A: integrity strip shows ledger 758, placebo gate, and curve slope 0.49; B describes only the ledger.
+K7 A: search, category, chain, verdict chips, and sort are visible; the pattern specifies no filters/controls.
+K8 tie: both provide row detail, model breakdown, nearest comps, and a full priced farm plan.
+K9 A: header and KPI numbers stay readable at thumbnail; readability is not specified for B.
+K10 B: pattern states evidence tables (ablation, per-fold, ledger) are visible in frame; A's are collapsed and not visible.

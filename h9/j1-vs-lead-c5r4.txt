@@ -1,0 +1,35 @@
+: 1/0
+K9: 0.5/0.5 or 1/0.5
+K10: ?
+
+F10. Evidence tables visible in frame — per-fold / ablation / ledger tables in a rendered view.
+- A: Transcription says "The three ablation/validation links in the value-model and odds panels are COLLAPSED — their tables are NOT visible in any of the three frames." So per-fold/ablation tables NOT visible. But wait — panel 3 text describes per-fold results numerically ("per-fold F1 2.39x / F2 2.50x / F3 2.55x") but the table itself is collapsed. Panel 4 links collapsed. So evidence tables NOT visible in A. Score 0?
+- B: "No evidence tables (per-fold / ablation / ledger) are visible in any Lead frame; the 'MODEL & PROOF' tab is present but never opened." Score 0.
+- K10: 0.5/0.5 tie (both have no evidence tables visible).
+
+So totals if K7=0.5/0.5, K9=0.5/0.5: A = 8 + 0.5 + 0.5 = 9? Wait count: K1-K6 = 6 for A. K7 = 0.5. K8 = 1. K9 = 0.5. K10 = 0.5. Total A = 6 + 0.5 + 1 + 0.5 + 0.5 = 8.5. B = 0 + 0 + 0 + 0 + 0 + 0 + 0.5 + 0 + 0.5 + 0.5 = 1.5.
+
+If K7=1/0.5 and K9=1/0.5: A = 9.5, B = 1.5. Interesting — the example in the prompt shows "TOTAL: A: 9.5 — B: 0.5" but that's just an example format, not necessarily the answer.
+
+Hmm, let me reconsider K7 and K
+K1. A: 1 — B: 0
+K2. A: 1 — B: 0
+K3. A: 1 — B: 0
+K4. A: 1 — B: 0
+K5. A: 1 — B: 0
+K6. A: 1 — B: 0
+K7. A: 1 — B: 0
+K8. A: 1 — B: 0
+K9. A: 0.5 — B: 0.5
+K10. A: 0.5 — B: 0.5
+TOTAL: A: 9.0 — B: 1.0
+K1. A shows all 198 board rows with top EV $29.9M and median $1.6M; B's viewport cuts off at row 8 with no median visible.
+K2. A's value-model panel shows the fitted formula, LOO/WF misses, per-fold results, and nameSub ablation; B shows none of this.
+K3. A's odds panel shows blind AUC 0.844/Brier 0.159 and WF AUC 0.786/Brier 0.191; B shows only per-row odds percentages.
+K4. A shows 188/5/5 verdict counts, per-row net/h, and a full costed 9-step farm plan; B shows verdict counts only, no net/h or priced steps.
+K5. A's cover has the full Aura comparison strip (miss/Brier/AUC vs top-10 band); B has no such strip.
+K6. A's green integrity strip covers ledger 758, placebo, and curve slope; B only states ledger 758/758 in a summary bar.
+K7. A shows search, category, chain, tier, verdict chips, sort, export, reset, sliders; B has fewer controls and no verdict chips or deep link.
+K8. A's detail shows value breakdown, 3 peer comps, and all 9 farm steps; B's detail cuts off after step 2 with no peer comps.
+K9. Both keep headers and numbers readable when shrunk while body text or table sub-lines get small — a tie.
+K10. Neither frame renders any per-fold/ablation/ledger evidence table (A's links are collapsed; B's MODEL & PROOF tab is unopened) — a tie.
