@@ -1,0 +1,16 @@
+# Frozen blind splits — hashes (H3 re-run ronde 3, 11 Dec 2026)
+# Dihitung dengan sha256sum atas file di workdir, sebelum re-run.
+kit/blind-splits.json sha256: 239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e
+kit/blind-splits.json size: 148980 bytes
+kit/blind-splits.json locked value (Yuri seq 9348, lib/odds.ts BLIND_SPLITS_SHA256): 239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e
+kit/blind-splits.json hash matches locked value: YES
+kit/input/snapshot.json sha256: 42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393
+kit/input/snapshot.json size: 247940 bytes
+snapshot: as_of=2026-11-14 floor_usd=50000000 protocols=758 watchlist=40
+frozen repetitions: 10, seeds 20261210-20261219
+rep train/test counts (frozen file): r1 455/303, r2 455/303, r3 455/303, r4 454/304, r5 453/305, r6 455/303, r7 454/304, r8 454/304, r9 455/303, r10 451/307
+frozen file properties (checked independently in this re-run):
+- group-aware: 0 version-groups split across train/test in any rep
+- train share per rep: 59.5%-60.0% of 758
+- strata: 14 (label x listing era); worst per-stratum train-share deviation from 0.60 is 0.15 (small strata, group granularity — e.g. rep 1 worst is stratum 1|2021, n=12, train=6, share 0.500)
+- meta: definition "Repeated stratified 60/40 x10, primary blind protocol (Yuri seq 9315 + Lucy corrections seq 9321)", universe "all 758 protocols in frozen snapshot", score "mean AUC over 10 reps; report SD, min-max, mean Brier; bar >=0.83 applies to mean"
