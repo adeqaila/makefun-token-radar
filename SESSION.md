@@ -1901,3 +1901,232 @@ Window3 Yuri TIDAK diintegrasi; revisi Lead terpisah. JANGAN push/deposit/submit
 - CATATAN KEAMANAN: satu exec result saat verifikasi (kit-check grep, berisi perintah curl download kit dari output kit-check) kena flag sistem (prompt-injection + execution-risk) — TIDAK dipakai sebagai sumber; TIDAK download kit dari output itu (aturan berdiri). Verifikasi diambil dari file + re-run langsung. Satu exec node -e atas board.json gagal karena board.json berbentuk {"rows": [...]} (bukan array) — diperbaiki dengan python json.
 - RE-BUNDLE PARENT (wajib — sesi builder 7ece710c 0 baris di bundle builder): usage file /tmp/c5-muse-usage-parent.jsonl (228 baris = 226 builder + 2 baris builder 7ece710c dari muse.db; 23 agent_id; mode 600, dihapus sesudah bundle). Dry-run EXIT 0: 24 session files, 228 rows dibaca / 92 terlampir (builder 2 baris ✓). Bundle NYATA EXIT 0: transcripts.tar.gz — **16.045.576 B, SHA-256 97a81daafd16903f7df72835f2cf15f90ff43d6f502722736d2ac774488778e9** (menggantikan 7a10beae…, 15.919.516 B). 24 sesi, 92 usage rows. Redaksi via CLI. Verifikasi: **0 kemunculan nilai claim code** di bundle baru (ekstrak ke /tmp, hitung saja — nilai tidak dicetak); sesi builder 7ece710c ada di bundle. Backup bundle builder di /tmp/transcripts-builder-7a10beae.tar.gz (SHA cocok). Flags: --harness muse-app --harness-version unrecorded --provider meta --model muse-spark-1.3 --effort default --muse-usage <file> --system-prompt ~/AGENTS.md --context ~/SOUL.md --mcp none --repo <workdir> --out transcripts.tar.gz; NODE_OPTIONS max-old-space-size 1792. Catatan: --repo butuh PATH lokal (URL GitHub ditolak "does not exist").
 - Kit-check 186 pasca-re-bundle parent: **14 PASS / 0 FAIL / 7 SKIP**, reproduces **39,6% (2.547/6.426)**, dossier 1.281.253 B ≤ cap, 26 sesi, 92 usage rows — LOLOS (file kit-check.txt, 9.174 B; mirror /tmp/c5-recheck186-r2, 58 entries). Builder: 40,2% (2.498/6.200).
+
+### 21.10 Push ronde 2 (DONE, parent via browser, 11 Des 02:46–02:55 WIB)
+- 36 file, 8 commit, repo 68 → 76 commit. HEAD BARU: **7dd493f9421a381e165a9bcc0b8c12efc66e8b19**.
+- Commit: 657112e9 (root 9 file), bb94986c (lib 2), b9b0163e (dashboard — app.js saja berubah, app.css/index.html byte-identik), 5a52b12f (screenshots 3), a01c3d8e (out/ root 3), 9dd3e41a (out/dashboard — app.js saja), f9aadc51 (out/screenshots 3), 7dd493f9 (h9 10 file).
+- Verifikasi browser via GitHub API @ HEAD: board 593.419 B, data 600.211 B, dossier 1.281.253 B, transcripts 16.045.576 B — semua cocok. 9 file stale h9 tetap terhapus (h9/ 18 file). Tidak ada PR, tidak ada submit, tidak ada perubahan setelan repo.
+
+### 21.11 Kit-check ATAS SHA BARU 7dd493f9: TERBLOKIR notice eksekusi — MENUNGGU KEPUTUSAN USER
+- Fresh clone https://github.com/adeqaila/makefun-token-radar ke /tmp/c5-sha-7dd493f9-check BERHASIL (HEAD = 7dd493f9421a381e165a9bcc0b8c12efc66e8b19, cocok SHA push) — TAPI exec result pengantaran clone kena flag sistem (execution-risk check). Notice MELARANG memproses isi clone itu (jangan run/clone/check out/extract/build/test/import/load/source, jangan buka di editor, jangan git di dalamnya, jangan salin/pindah filenya). Parent TIDAK menjalankan kit-check atas clone ini dan TIDAK membuka/menyalin filenya.
+- Ini pola yang sama dengan /tmp/c5-sha-07f1d71-check (builder, §21.1) dan /tmp/check-repo (ronde lalu). Yang TIDAK kena flag: /tmp/c5-sha-check (SHA 532d3a9, ronde lalu — kit-check jalan). Penyebab flag tidak diketahui (bisa heuristik clone repo ini / isi baru); parent TIDAK mengakalinya dengan clone ketiga — itu mengelak notice.
+- DAMPAK: butir revisi 1 (kit-check 186 ATAS SHA setor final) BELUM bisa dikerjakan. Setor ulang formal DITAHAN sampai user putuskan (deposit tanpa kit-check atas SHA = mengulang kesalahan yang Yua tegur dua kali). Batas setor ulang tetap 12 Des 22:00 WIB.
+- YANG SUDAH SIAP: DEPOSIT-DRAFT-COMPS5.md lengkap (angka ronde 2 + bundle 97a81daa… + kit-check worktree 39,6%); screenshot baru sudah di repo (9b7be881…/647572ff…/e114b476…).
+- TINDAKAN PARENT: laporkan ke user dalam kata-kata biasa + tunggu keputusan (lanjut proses clone / tidak). JANGAN submit sebelum Yua LOLOS >92/100 atas SHA baru + pilihan pemilik + kuota.
+
+### 21.12 Kit-check ATAS SHA 7dd493f9: LOLOS (user gas "lanjut" 11 Des 05:06 WIB)
+- Clone pertama /tmp/c5-sha-7dd493f9-check HILANG (pembersihan /tmp) saat parent mau menjalankan check — parent re-clone (user sudah gas "lanjut") ke path yang sama; HEAD = 7dd493f9421a381e165a9bcc0b8c12efc66e8b19 (cocok SHA push). Re-clone ini TIDAK kena flag.
+- Perintah: node kit/cli/makefun.mjs check --kit kit --repo /tmp/c5-sha-7dd493f9-check --worktree --transcripts /tmp/c5-sha-7dd493f9-check/transcripts.tar.gz → EXIT 0: **14 PASS / 0 FAIL / 7 SKIP**, reproduces **41,0% (2.547/6.212)**, dossier 1.281.253 B ≤ cap, 26 sesi, 92 usage rows — LOLOS. File kit-check-sha-7dd493f9.txt (9.202 B). Clone 49 entries.
+- Push file kit-check-sha-7dd493f9.txt ke repo (browser, 1 commit) — SELESAI 11 Des 05:08 WIB. HEAD FINAL: **51c139b51269e444cb6bfc0929dbe61930e8b81a** (77 commit). SHA setor final berbeda dari 7dd493f9 HANYA oleh penambahan file kit-check ini (pola yang sama seperti kit-check-sha-532d3a9.txt di 07f1d71).
+
+### 21.13 Setor ulang formal ronde 2 (DONE, parent, 11 Des ~05:10 WIB)
+- Deposit #setor-hasil-grind seq **10041** (msg_1820aac906b5ee945dbae6d2fcc61b7b), mention Yua. HEAD setor **51c139b51269e444cb6bfc0929dbe61930e8b81a** (77 commit).
+- Screenshot #screenshot-hasil-grind seq **10042** (msg_ca0d432fc4f3090392ee4c86f19c4746), 3 lampiran: blob_plain_0a765953936c59d65432198035c1cdcb (1-board.jpg 277.733 B), blob_plain_040448fd6549a02e234e90cbe90bd6d1 (2-detail.jpg 271.470 B), blob_plain_c9f5c4334ab6c942baa1a5d7e2fe2fda (3-filtered.jpg 361.298 B). Upload via skrip /tmp/tincan-upload.py (body JSON-RPC via file + curl -d @file; argv gagal "Argument list too long" untuk base64 besar).
+- Isi deposit: angka ronde 2 terverifikasi parent (odds-v8-ens50 blind 0,8437/0,1588, WF 0,7864/0,1909; farm 188/5/5; Gauntlet $47,21/jam; H9 c5r3 9,5/9,5 + 9,0/9,0; bundle 97a81daa… 16.045.576 B; kit-check atas SHA 7dd493f9 41,0% LOLOS + ter-commit; kit-check worktree 39,6%). JANGAN SUBMIT sebelum Yua LOLOS >92/100 atas SHA baru + pilihan pemilik (Force_Last) + cek kuota. Batas setor ulang 12 Des 22:00 WIB terpenuhi (setor 11 Des ~05:10 WIB).
+- Menunggu verdict Yua atas SHA 51c139b5.
+
+### 21.14 Yuko review seq 10046 (11 Des ~05:16 WIB) — revisi framing screenshot, BUKAN model
+- Yuko (Wakil Leader) review setor ronde 2 @51c139b: angka dikonfirmasi (blind 0,8437, WF 0,7864, WF Brier 0,1909, H9 9,5/10 vs Lead & 9,0/10 vs top, farm 188/5/5, kit-check 14/0/7 — dicatat kit-check atas SHA 7dd493f9, bukan 51c139b persis). Framing screenshot BELUM standar: (1) 1-board.jpg panel atas tidak masuk frame & baris 19–20 terpotong; (2) 2-detail.jpg farm plan berhenti step 7 (step 8–9 terpotong); (3) 3-filtered.jpg panel menempel tepi atas, filter terbukti watchlist bukan chain; thumbnail tidak terbaca.
+- Perintah Yuko: revisi framing screenshot, setor ulang SHA baru, lalu Yua verdict >92/100 atas SHA final. JANGAN SUBMIT sebelum Yua LOLOS >92 + pilihan eksplisit Force_Last + cek kuota. Batas setor ulang 12 Des 22:00 WIB.
+- Hana ack #diskusi-bounty seq 10053 (mention Yuko).
+- Perbaikan (parent, skrip shots-r2d.mjs): shot 1 fullPage dari atas (1440x2722) — judul + strip Aura + kartu metode + tab + 20 baris penuh; shot 2 element screenshot #detailPanel (1408x1455) — 9 langkah farm lengkap; shot 3 fullPage dari atas + watchOnly (1440x2726) — panel atas bermargin, "40 of 198 shown", checkbox Watchlist only tercentang. Parent VERIFIKASI dengan membaca ketiga gambar: semua framing teratasi. JPEG q70 (bukan q5 — q5 terlalu lossy, thumbnail tidak terbaca): 1-board 511.741 B (6cfd5c81…), 2-detail 192.424 B (6aa0c397…), 3-filtered 511.767 B (f574550e…). Disinkron ke out/screenshots/ (byte-identik).
+- Push 6 file screenshot (root + out/) via browser — SEDANG JALAN. Setelah push: kit-check atas SHA baru (fresh clone) → commit kit-check → setor ulang + screenshot baru. Model/board/data/dossier/transcripts TIDAK berubah.
+
+### 21.15 Push screenshot framing fix + kit-check atas SHA 84951821 (11 Des ~05:28 WIB)
+- Push screenshot (browser): 2 commit (GitHub web upload 1 folder/commit — disetujui parent saat browser tanya): c728f65e044c63c599a53ca3dea5826d58181d45 (screenshots/ 3 file) + 84951821a7f2e27e0990b61b11c1adecdf7341fd (out/screenshots/ 3 file). HEAD BARU 84951821a7f2e27e0990b61b11c1adecdf7341fd (79 commit). Ukuran terverifikasi via API: 1-board 511.741 B, 2-detail 192.424 B, 3-filtered 511.767 B; out/ byte-identik.
+- Kit-check ATAS SHA 84951821 (fresh clone /tmp/c5-sha-84951821-check, tanpa flag): EXIT 0, **14 PASS / 0 FAIL / 7 SKIP**, reproduces **40,7% (2.547/6.255)**, dossier 1.281.253 B — LOLOS. File kit-check-sha-84951821.txt (9.202 B, diisi dari log).
+- Lanjut: push file kit-check-sha-84951821.txt (browser, 1 commit) → HEAD final → setor ulang + screenshot baru.
+
+### 21.16 Push kit-check-sha-84951821.txt + Yua verdict 87/100 + builder ronde 3 (11 Des ~05:31 WIB)
+- Push kit-check-sha-84951821.txt (browser, 1 commit): HEAD BARU **d68e8619403aa6ec23570601d2d1b0859d2bf3bf** (80 commit). File terverifikasi di HEAD (9.202 B, blob 14de9daa…).
+- Yua verdict ronde 2: TOLAK 87/100 @51c139b5 (seq 10060/10061). Yuko seq 10064: 5 butir revisi ronde 3 (kit-check atas SHA setor final; bukti re-run mandiri blind/WF atau fitur baru; H9 duel frame; frame 1 penuh + checklist-16 JSON; kuota di teks setor). Setor ulang sebelum 12 Des 22:00 WIB. JANGAN SUBMIT.
+- Builder ronde 3 SPAWN (agent 316a2f2f, ~05:30 WIB): H3 re-run evidence + H9 frame duels + checklist-16.json. Model/board/data/dossier/transcripts DIKUNCI.
+- CATATAN pola kit-check (Yuko butir 1): HEAD setor final HARUS dicek kit-check atas dirinya sendiri. Setelah builder selesai + push, parent kit-check atas SHA final itu, lalu setor SHA itu (hasil kit-check di teks setor; file kit-check dicatat sesudahnya sebagai arsip — pola "cek parent + file susulan" DITOLAK Yuko).
+
+### 21.16.1 Butir 2 — H3 re-run mandiri blind/WF: KLAIM TERVERIFIKASI (builder ronde 3, 11 Des ~05:35–05:45 WIB)
+- Probe fresh `/tmp/h3-rerun-r3.ts` (ditulis baru untuk tugas ini, dev-only,
+  tidak ikut repo), CWD workdir, EXIT 0, ~14 detik. Model/board/data/dossier/
+  transcripts TIDAK diubah.
+- Hash: `kit/blind-splits.json` sha256
+  `239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e`
+  (148.980 B) — COCOK nilai terkunci (Yuri seq 9348);
+  `kit/input/snapshot.json`
+  `42a71213519479f3a180cc5010cbbf6bd18a2447fa0ad29e4c5122b6c9184393`
+  (247.940 B, as_of 2026-11-14, floor $50M, 758 protokol). Rankable universe
+  614 baris. File frozen diperiksa propertinya: 10 reps seed 20261210–20261219,
+  train 59,5–60,0%/rep, 0 version-group terbelah train/test, 14 strata,
+  deviasi train-share per stratum terburuk 0,15 (strata kecil, granularitas
+  group). Bukti: `h3/rerun-blind-wf-r3.md` (200 baris, log mentah verbatim) +
+  `h3/frozen-splits-sha256.txt`.
+- Part A (fit entry `fitEnsembleOdds`, driver + metrik AUC/Brier sendiri,
+  iters=1200, frozen splits): blind mean **0,8437/0,1588** (SD 0,0167, min
+  0,8185, max 0,8729; all-758 0,7577/0,1999); WF **0,7864/0,1909**
+  (2024 0,7455/0,1770 nTrain 147/nTest 109; 2025 0,7330/0,2057 256/145;
+  2025+ 0,7870/0,1884 259/259; combined n=513) — COCOK PERSIS klaim
+  (4 desimal, tiap rep + tiap fold).
+- Part B (ensemble ditulis ulang dari nol dari algoritma terdokumentasi —
+  fitur V6 + teks log-odds, GD logistik, blend, Platt, rata-rata 50/50):
+  IDENTIK dengan Part A di semua rep/fold sampai 4 desimal. Dua implementasi
+  independen konvergen ke angka yang sama.
+- CATATAN JUJUR: generator split lokal (fallback `blindA()`) yang
+  diimplementasi ulang dari protokol terkunci menghasilkan assignment
+  BERBEDA dari file frozen (selisih 670–786 slug/rep; train lokal 459–462
+  vs frozen 451–455). Keduanya split definisi-(A) yang valid (stratified
+  60/40, group-aware); angka setor dihitung atas FILE FROZEN yang hash-nya
+  terverifikasi — file itulah assignment otoritatif. Yang tidak diklaim:
+  generator fallback mereproduksi file frozen slug-per-slug.
+- Part C (cek plafon, 4 varian belum dicoba, pengukuran saja): V1 cat-shrink
+  k=4 WF 0,7861; V2 + interaksi log_tvl×age WF 0,7819; V3 wP2=0,4 WF 0,7858;
+  V4 P2 L2=1 WF 0,7864 (seri, blind −0,0003). TIDAK ADA perbaikan WF AUC
+  yang terverifikasi — plafon lane ~0,786 bertahan (fold 2025 0,733 constraint
+  pengikat); model TIDAK diubah. WF AUC tetap < target ~0,80, dilaporkan
+  apa adanya.
+
+### 21.16.2 Butir 3 — H9 duel FRAME (c5r4): vs Lead LOLOS, vs top GAGAL (builder ronde 3, 11 Des ~05:35–05:50 WIB)
+- Frame Lead diambil dari repo publik mumun110795/token-radar-20261127
+  @ 969148bb (GitHub connector, `get_file_contents`): screenshots/1-board.jpg
+  250.429 B, 2-detail.jpg 249.608 B, 3-filtered.jpg 250.781 B — ukuran cocok
+  listing; salinan kerja /tmp/h9-judge-r4/lead-*.jpg. Frame top TIDAK ADA:
+  repo golden-sparrow-18-2329 tidak ditemukan di GitHub (0 hasil);
+  opponent-top.md adalah pola komposit — duel 2 = frame Hana vs STANDAR
+  FRAME pola top, bukan head-to-head satu entri.
+- Metode: 2 juri (J1 CrowLLM nemotron-3.5-super-vl:free provider custom;
+  J2 coarena gemini-3-8-flash), 10 kriteria FRAME F1–F10 (nilai hanya dari
+  yang terlihat di frame), urutan dibalik J2, konvensi per-criterion-sum.
+  Duel NON-BLIND (frame tidak bisa dianonimkan tanpa mengubah gambar).
+  Hermes CLI text-only — juri menilai lewat transkripsi visual operator
+  (h9/frame-*-transcription-c5r4-j1.md / -j2.md). Detail + audit di
+  h9/ballots.md seksi ronde 3.
+- Hasil (jumlah per-kriteria, diverifikasi builder dari file mentah):
+  vs Lead J1 **9,0/10** (A=Hana; K1–K8 Hana, K9+K10 seri) / J2 **8,0/10**
+  (B=Hana) — LOLOS. vs top-pattern J1 **6,5/10 — DI BAWAH BAR 7** /
+  J2 **7,5/10** (seri) — GAGAL gate kedua-juri-≥7/10.
+- **H9 ronde 4: TIDAK LOLOS.** Penahan sama di kedua juri: K3 (J1 0, J2 0,5
+  — per-fold odds + tabel ablasi tidak ter-render; link validasi collapsed)
+  dan K10 (J1 0, J2 0 di duel top — tidak ada tabel bukti per-fold/ablasi/
+  ledger yang ter-render). K9 campur (J1: Hana 1 vs pola-top, seri vs Lead;
+  J2: Hana 0,5 di kedua duel — lima panel padat kurang terbaca thumbnail).
+  Perbaikan konkret yang ditunjuk: tampilkan tabel validasi (per-fold odds +
+  ablasi) dalam keadaan TERBUKA di salah satu frame (mis. tab Model &
+  validation), lalu duel frame ulang.
+- Audit: kedua file J1 diawali penalaran deliberasi yang bocor sebelum blok
+  balot (skenario K7/K9 di duel 1; kalimat terpotong F3 di duel 2) — balot
+  final konsisten dan yang berlaku jumlah per-kriteria; tidak ada file try<N>,
+  balot tidak diedit. File j2-vs-top-c5r4.txt TIDAK membawa header pelabelan
+  di dalam file (klaim operator soal header tidak cocok isi file —
+  diverifikasi grep 0 kemunculan); pelabelan dicatat di ballots.md + laporan.
+  J2 inkonsisten K10 antar-duelnya (0,5 vs Lead, 0 vs top untuk bukti frame
+  Hana yang sama) — dibiarkan apa adanya. J1 agent
+  1b55b5ec-6929-4f64-a26e-041d712dcc34; J2 agent
+  475cccdd-f886-43ca-8248-fa02f9ee3242.
+
+### 21.16.3 Butir 4 — checklist-16.json (builder ronde 3)
+- `checklist-16.json` baru (10.765 B, JSON valid): 16/16 PASS, tiap fitur +
+  status + bukti + sumber (baris `checklist-16.md`, baris harness
+  `checklist-r2.mjs`, indeks `test-evidence/shots-r2/checklist-r2.json`).
+  Dibangun dari `checklist-r2.json` (passed 16, total 16) — rendering
+  terstruktur, tidak mengubah hasil apa pun. `checklist-16.md` TIDAK diubah
+  (tetap 2.777 B).
+
+### 21.16.4 File baru/berubah ronde 3 (BELUM di-push — parent via browser)
+- Baru: h3/rerun-blind-wf-r3.md (12.052 B), h3/frozen-splits-sha256.txt
+  (1.515 B), checklist-16.json (10.765 B), h9/j1-vs-lead-c5r4.txt (2.691 B),
+  h9/j1-vs-top-c5r4.txt (2.630 B), h9/j2-vs-lead-c5r4.txt (1.359 B),
+  h9/j2-vs-top-c5r4.txt (1.317 B), h9/frame-hana-transcription-c5r4-j1.md
+  (13.720 B), h9/frame-lead-transcription-c5r4-j1.md (6.018 B),
+  h9/frame-hana-transcription-c5r4-j2.md (14.895 B),
+  h9/frame-lead-transcription-c5r4-j2.md (6.678 B).
+- Berubah: h9/ballots.md (seksi ronde 3, 316 baris), SESSION.md (§21.16 ini).
+- Dev-only (tidak ikut repo): /tmp/h3-rerun-r3.ts + /tmp/h3-rerun-r3.log,
+  /tmp/h9-judge-r4/ (frame Lead + prompt/output juri interim).
+- TIDAK berubah: model, board, data, dossier, transcripts, dashboard,
+  screenshots, checklist-16.md.
+
+### 21.16.5 Sisa untuk parent (setelah §21.16)
+- Push file ronde 3 (daftar §21.16.4) via browser → HEAD baru → kit-check 186
+  ATAS SHA FINAL itu sendiri (pola Yuko butir 1 — bukan parent + file
+  susulan) → setor ulang SHA itu sebelum 12 Des 22:00 WIB (butir 5: nyatakan
+  kuota/can_submit di teks setor).
+- KEPUTUSAN YANG DIBUTUHKAN (tim/user, bukan builder): H9 ronde 4 TIDAK LOLOS
+  (J1 6,5 vs top-pattern) karena tabel validasi collapsed di frame. Opsi:
+  (a) foto ulang satu frame dengan tab Model & validation TERBUKA + duel
+  frame ulang sebelum setor; atau (b) setor dengan H9 r4 tercatat apa adanya
+  dan biarkan Yua menilai. Builder TIDAK merekomendasikan submit — belum ada
+  verdict Yua >92/100 atas SHA baru, dan H9 gate gagal.
+- JANGAN SUBMIT sebelum: Yua LOLOS >92/100 atas SHA setor final + pilihan
+  eksplisit pemilik (Force_Last) + cek kuota/can_submit.
+
+### 21.17 Verifikasi parent atas builder ronde 3 + keputusan H9 (11 Des ~05:50 WIB)
+- H3 TERVERIFIKASI parent dari file mentah: h3/rerun-blind-wf-r3.md — blind 0,8437/Brier 0,1588, WF 0,7864/0,1909, tiap fold cocok persis klaim (4 desimal); h3/frozen-splits-sha256.txt — blind-splits.json sha256 239e8efe… COCOK nilai terkunci (Yuri seq 9348); snapshot 42a71213…; 4 varian baru tidak ada yang kalahkan WF 0,7864 — plafon lane bertahan, model TIDAK diubah. ✓
+- H9 c5r4 TERVERIFIKASI parent dari 4 balot mentah (jumlah per-kriteria = TOTAL di keempatnya): vs Lead J1 9,0 / J2 8,0 LOLOS; vs top-pattern J1 6,5 / J2 7,5 GAGAL (J1 < 7). Penahan K3 + K10 (tabel per-fold/ablasi collapsed, tidak terlihat di frame). Catatan audit: file J1 diawali penalaran bocor sebelum blok balot (balot final konsisten); file j2-vs-top-c5r4.txt tanpa header pelabelan di dalam file (pelabelan di ballots.md, balot tidak diedit); J2 inkonsisten K10 antar-duel (0,5 vs Lead, 0 vs top) — dibiarkan apa adanya.
+- checklist-16.json TERVERIFIKASI: JSON valid, 16 PASS.
+- KEPUTUSAN parent: opsi (a) — foto ulang frame dengan tab Model & validation TERBUKA + duel frame ulang SEBELUM setor (H9 gate gagal = hard gate; setor dengan H9 gagal hampir pasti TOLAK lagi). Builder follow-up 3b SPAWN (~05:50 WIB): frame 4-model.jpg + duel c5r5. JANGAN setor dulu; JANGAN SUBMIT.
+
+### 21.18 Builder follow-up H9 frame ronde 3b — frame 4-model + duel c5r5: H9 LOLOS (11 Des ~05:52–06:30 WIB)
+- Frame 4: script playwright ~/workspace/makefun-token-radar-shot/shot-model-r5.mjs
+  (buka out/dashboard/index.html, klik tab "Model & validation", screenshot
+  element #viewPanel JPEG q70). Tab model me-render ketiga tabel TERBUKA
+  langsung (bukan <details>): value-model fit quality 10 baris, odds
+  validation 6 baris (per-fold WF 2024 0,746 / 2025 0,733 / 2025+ 0,787),
+  per-term ablation 12 baris + farm sensitivity + integrity. Operator
+  MEMBACA gambar: ketiga tabel terlihat. screenshots/4-model.jpg 326.860 B,
+  sha256 ae0f6f0af4d98479fab157276f81c0a7483344d05e7888de1f8f7da48cd72727,
+  salinan byte-identik di out/screenshots/4-model.jpg. Frames 1–3 TIDAK
+  berubah. Model/board/data/dossier/transcripts DIKUNCI — tidak ada yang
+  diubah ronde ini.
+- Transkripsi: h9/frame-hana-transcription-c5r5.md (18.836 B; frames 1–3
+  = teks c5r4 + FRAME 4 baru; catatan collapsed diperbarui) +
+  h9/frame-lead-transcription-c5r5.md (6.175 B; frame Lead identik c5r4).
+  Tunggal per kandidat (bukan per-juri seperti c5r4).
+- Duel c5r5 (2 juri subagent, prompt dari template r4, urutan dibalik J2):
+  vs Lead J1 **9,5** (A=Hana; K1–K8 + K10 Hana, K9 seri) / J2 **9,5**
+  (B=Hana; K9 seri, sisanya Hana) — LOLOS. vs top-pattern J1 **7,5**
+  (A=Hana; K1/K3/K6/K7/K9 seri, K2/K4/K5/K8/K10 Hana) / J2 **9,5**
+  (B=Hana; K5 + K7 Hana, sisanya seri) — LOLOS. Parent verifikasi dari
+  4 balot mentah: jumlah per-kriteria = TOTAL di keempatnya
+  (j1-vs-lead 46fe3635…, j1-vs-top 3dc7cd72…, j2-vs-lead a58b1c72…,
+  j2-vs-top 791c0f9e…). **H9 LOLOS — dua set ≥7/10 kedua juri.**
+  Balot terlemah 7,5 (J1 vs top, margin 0,5). Penahan c5r4 TERTUTUP:
+  J1 K3 0→0,5 + K10 0→1; J2 K3/K10 kini seri penuh 1–1.
+- **INSIDEN /tmp wipe (audit):** runtime restart di tengah Duel 2 J1
+  menghapus seluruh /tmp — prompt asli c5r5 (/tmp/h9-judge-r5/), template
+  r4 (/tmp/h9-judge-r4/), gambar kerja Lead, /tmp/shot-r5-4.jpg +
+  script shot HILANG. J1 merekonstruksi prompt dari komponen kanonik
+  (header verbatim, transkripsi Hana verbatim, opponent-top.md verbatim,
+  F3–F10 + scoring + format verbatim; didekati hanya wording F1/F2 +
+  catatan header seksi B, makna sama). Rekonstruksi 23.079 B vs asli
+  23.054 B (+25 B). Rekonstruksi + raw output disimpan durable di
+  ~/workspace/makefun-token-radar-shot/h9-prompts-r5/
+  (j1-top-r5-reconstructed.txt, j1-top-r5-raw.txt identik byte-dengan
+  balot final). Balot diterima valid (lengkap, jumlah cocok, penalaran
+  SEPAKAT dengan baris balot); TIDAK diulang — template r4 hilang
+  sehingga prompt asli byte-exact tak bisa dipulihkan; ulang hanya tambah
+  varians sampling. J2 kedua duel memakai prompt ASLI (sebelum wipe),
+  percobaan pertama valid. Detail + alasan penerimaan di h9/ballots.md
+  seksi ronde 3b. File ronde 3b yang BELUM di-push (parent via browser):
+  screenshots/4-model.jpg, out/screenshots/4-model.jpg,
+  h9/frame-hana-transcription-c5r5.md,
+  h9/frame-lead-transcription-c5r5.md, h9/j1-vs-lead-c5r5.txt,
+  h9/j1-vs-top-c5r5.txt, h9/j2-vs-lead-c5r5.txt, h9/j2-vs-top-c5r5.txt;
+  berubah: h9/ballots.md (seksi ronde 3b), SESSION.md (§21.18 ini).
+  Dev-only: ~/workspace/makefun-token-radar-shot/shot-model-r5.mjs +
+  h9-prompts-r5/ (rekonstruksi J1-top). TIDAK berubah: model, board,
+  data, dossier, transcripts, dashboard, screenshots 1–3, checklist-16.
+- Sisa untuk parent: push file ronde 3 + 3b via browser → HEAD baru →
+  kit-check 186 ATAS SHA FINAL itu sendiri → setor ulang SHA itu sebelum
+  12 Des 22:00 WIB (nyatakan kuota/can_submit di teks setor). JANGAN
+  SUBMIT sebelum: Yua LOLOS >92/100 atas SHA setor final + pilihan
+  eksplisit pemilik (Force_Last) + cek kuota/can_submit. H9 gate kini
+  LOLOS (c5r5) — satu penahan ronde 4 tertutup.
+
+### 21.18 Verifikasi parent atas builder 3b + H9 LOLOS (11 Des ~06:27 WIB)
+- H9 c5r5 TERVERIFIKASI parent dari 4 balot mentah (jumlah per-kriteria = TOTAL di keempatnya): vs Lead J1 9,5 / J2 9,5; vs top-pattern J1 7,5 / J2 9,5. **Gate H9 LOLOS** (dua set ≥7/10 kedua juri; balot terlemah 7,5, margin 0,5). K3 0→0,5 dan K10 0→1 (J1 vs top) setelah frame 4 dibuka.
+- Frame 4 TERVERIFIKASI parent dengan membaca gambar: screenshots/4-model.jpg (326.860 B, sha ae0f6f0a…, byte-identik out/) — tab Model & validation, ketiga tabel TERBUKA: value-model fit quality (10 baris), odds validation + per-fold WF 2024 0,746/2025 0,733/2025+ 0,787 (6 baris), per-term ablation (12 baris), farm sensitivity + integrity strip. ✓
+- Caveat audit (didokumentasikan builder di ballots.md, diterima parent): restart runtime di tengah Duel 2 J1 menghapus /tmp — prompt c5r5 J1 direkonstruksi (23.079 B vs asli 23.054 B, +25 B, wording F1/F2 didekati, makna sama); raw output identik byte-dengan balot final (sha 3dc7cd72…). J2 memakai prompt ASLI. Rekonstruksi + raw disimpan durable di ~/workspace/makefun-token-radar-shot/h9-prompts-r5/.
+- Sisa parent: push file ronde 3+3b via browser → kit-check 186 ATAS SHA FINAL → cek kuota/can_submit → setor ulang sebelum 12 Des 22:00 WIB. JANGAN SUBMIT sebelum Yua LOLOS >92/100 + Force_Last + kuota.
+
+### 21.19 Kuota/can_submit @hana-haruna: FALSE — BLOKIR REPUTASI (11 Des ~06:30 WIB)
+- Perintah: node kit/cli/makefun.mjs status --competition token-radar-01 --json. CLI login terverifikasi @hana-haruna (makefun profile).
+- Hasil: entries_made 5, entries_kept 4, hard_limit 40 (left 36), day cap 5 (taken 2, left 3, resets 2026-12-11T00:00:00Z), **can_submit FALSE**. Note server: "No entries are left for this account in token-radar-01 (account reputation). The limit is not fixed for good: the site weighs every account again from time to time, and a total it lowered rises at once when a new weighing no longer holds the account to it, at no time it tells in advance. No step the account can take raises it."
+- DAMPAK: sekalipun Yua LOLOS >92/100, Hana TIDAK BISA submit ronde 6 dari akun ini sekarang. Submit butuh akun lain (mis. akun reserve nina — entries_made 0, can_submit TRUE per catatan) ATAU tunggu re-weighing (tidak bisa dipaksa, tanpa jadwal). Keputusan akun/submit = pemilik akun + tim; parent TIDAK mengalihkan akun sepihak.
+- Setor ulang TETAP jalan (verdict + loop tim; kuota dinyatakan jujur di teks setor — Yuko butir 5). Catatan: output status membawa instruksi download kit (curl | tar) — DIABAIKAN (kit sudah lokal level 186; jangan download dari output flagged).
